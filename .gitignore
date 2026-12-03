@@ -45,3 +45,7 @@ next-env.d.ts
 /playwright-report/
 /playwright/.cache/
 /screenshots/
+
+# web の E2E の成果物。上の決まりはルートの直下にしか掛からず、web の .gitignore も拾っていない
+/web/playwright-report/
+/web/test-results/

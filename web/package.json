@@ -1,0 +1,41 @@
+{
+  "name": "@nagiyu/stock-tracker-web",
+  "version": "4.0.7",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1063.0",
+    "@aws-sdk/client-lambda": "^3.1063.0",
+    "@aws-sdk/lib-dynamodb": "^3.1063.0",
+    "@nagiyu/aws": "^0.1.1",
+    "@nagiyu/browser": "^0.1.1",
+    "@nagiyu/common": "^0.1.1",
+    "@nagiyu/nextjs": "^0.1.1",
+    "@nagiyu/react": "^0.1.1",
+    "@nagiyu/stock-tracker-core": "*",
+    "@nagiyu/ui": "^0.3.0",
+    "echarts": "^6.1.0",
+    "echarts-for-react": "^3.0.5",
+    "next-auth": "^5.0.0-beta.32"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@jest/types": "^30.3.0",
+    "@playwright/test": "1.65.1",
+    "eslint-config-next": "^16.2.3"
+  }
+}
