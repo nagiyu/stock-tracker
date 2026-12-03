@@ -12,7 +12,7 @@ import type { DynamoDBClient, CreateTableCommandInput } from '@aws-sdk/client-dy
 import { createTable as createTableBase } from '@nagiyu/aws/testing';
 
 /**
- * infra/stock-tracker/lib/dynamodb-stack.ts の本番テーブル定義と一致させたスキーマ。
+ * infra/lib/dynamodb-stack.ts の本番テーブル定義と一致させたスキーマ。
  *
  * table-schema-drift.test.ts で CDK synth 結果と突き合わせ、
  * 本番定義とローカル契約テストのスキーマが乖離した場合に検知する。

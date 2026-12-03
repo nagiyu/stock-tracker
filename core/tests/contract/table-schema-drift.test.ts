@@ -1,7 +1,7 @@
 /**
  * テーブルスキーマ ドリフトガード
  *
- * infra/stock-tracker/lib/dynamodb-stack.ts（本番CDKスタック）を synth し、
+ * infra/lib/dynamodb-stack.ts（本番CDKスタック）を synth し、
  * 契約テストが使用する LOCAL_TABLE_SCHEMA（helpers/dynamodb-local.ts）と
  * KeySchema・AttributeDefinitions・GlobalSecondaryIndexes・BillingMode が一致することを検証する。
  * CDK側の定義が変更されローカルスキーマと乖離した場合、このテストが落ちて検知する。
@@ -15,7 +15,7 @@
 import * as cdk from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { toComparableTableSchema, type TableSchemaLike } from '@nagiyu/aws/testing';
-import { DynamoDBStack } from '../../../../../infra/stock-tracker/lib/dynamodb-stack';
+import { DynamoDBStack } from '../../../infra/lib/dynamodb-stack';
 import { LOCAL_TABLE_SCHEMA } from './helpers/dynamodb-local.js';
 
 // エラーメッセージ定数
