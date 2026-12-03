@@ -1,7 +1,12 @@
 import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
-import { GitHubActionsRoles, createCdkBootstrapAssumeRoleStatement } from '@nagiyu/infra-common';
+import {
+  GitHubActionsRoles,
+  createCdkBootstrapAssumeRoleStatement,
+  getEcrRepositoryArn,
+  getEcrRepositoryName,
+} from '@nagiyu/infra-common';
 import { service } from './service';
 
 /**
@@ -22,8 +27,7 @@ export interface GitHubActionsStackProps extends cdk.StackProps {
  *
  * 権限は、デプロイが実際に使う操作を、このサービスの資材に絞って付ける。
  * CDK のデプロイは bootstrap のロールを引き受けて行い、そのほかに
- * スタックの出力の読み取り・public ECR へのログインを、ロールで直接行う。
- * イメージの push など、アプリのスタックに依る権限は、サービスの側で足す。
+ * イメージの push・スタックの出力の読み取り・シークレットの読み取り・public ECR へのログインを、ロールで直接行う。
  */
 export class GitHubActionsStack extends cdk.Stack {
   public readonly roles: GitHubActionsRoles;
@@ -42,6 +46,44 @@ export class GitHubActionsStack extends cdk.Stack {
       environment,
       policyStatements: [
         createCdkBootstrapAssumeRoleStatement(),
+        // ECR のログインのトークンは、リポジトリを絞れない
+        new iam.PolicyStatement({
+          actions: ['ecr:GetAuthorizationToken'],
+          resources: ['*'],
+        }),
+        new iam.PolicyStatement({
+          // docker push は、層を上げたあとにマニフェストを HEAD で確かめるため、BatchGetImage も要る
+          actions: [
+            'ecr:BatchCheckLayerAvailability',
+            'ecr:BatchGetImage',
+            'ecr:InitiateLayerUpload',
+            'ecr:UploadLayerPart',
+            'ecr:CompleteLayerUpload',
+            'ecr:PutImage',
+          ],
+          // web と batch のイメージを、それぞれのリポジトリに push する
+          resources: ['web', 'batch'].map((app) =>
+            getEcrRepositoryArn(
+              cdk.Aws.REGION,
+              cdk.Aws.ACCOUNT_ID,
+              getEcrRepositoryName(`${service.serviceName}-${app}`, environment)
+            )
+          ),
+        }),
+        // デプロイは、NextAuth のシークレット・VAPID キー・Finnhub の API キーを読んで CDK の context に渡す。
+        // NextAuth のシークレットは auth の資材だが、認証を使うので避けられない。読み取りだけにする
+        new iam.PolicyStatement({
+          actions: ['secretsmanager:GetSecretValue'],
+          // シークレットの ARN は、名前の後ろに - と 6 文字の乱数が付く
+          resources: [
+            `nagiyu-auth-nextauth-secret-${environment}`,
+            `nagiyu-${service.serviceName}-vapid-${environment}`,
+            `nagiyu-${service.serviceName}-finnhub-api-key-${environment}`,
+          ].map(
+            (name) =>
+              `arn:${cdk.Aws.PARTITION}:secretsmanager:${cdk.Aws.REGION}:${cdk.Aws.ACCOUNT_ID}:secret:${name}-??????`
+          ),
+        }),
         new iam.PolicyStatement({
           actions: ['cloudformation:DescribeStacks'],
           resources: [
