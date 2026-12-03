@@ -23,10 +23,6 @@ Stock Tracker は、株価のチャートとアラートの通知、保有株式
 5. prod も、prod のアカウントで 1〜3 を同じように行う (`env=prod`、Environment `prod`)。pr のロールは dev のアカウントにだけできる
 6. Actions から `deploy` を手で起動し、`mode: diff` で、変数とロールが正しいことを確かめる
 
-### 版を持つ場所を決める
-
-版は、今は web と batch の `package.json` がそれぞれ持ち、イメージの `APP_VERSION` もそれぞれから読む。リリースでどの版を使うかを決め、`deploy.yml`・`check.yml` と、下の「ブランチとリリース」を合わせる。
-
 ## 構成
 
 | 場所 | 中身 |
@@ -60,8 +56,7 @@ PR では `.github/workflows/check.yml` が検査を流す。
 
 進め方は nagiyu-platform の [ブランチの規約](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/rules/branching.md) のとおり。このリポジトリで違う点だけを書く。
 
-<!-- 版を持つ package.json を書く -->
-- 版は、`package.json` の `version` で持つ。`release/vX.Y.Z` の `X.Y.Z` はこの版にそろえる
+- 版は、web と batch の `package.json` の `version` で、それぞれ持つ。`release/vX.Y.Z` の `X.Y.Z` は web の版にそろえる。デプロイで `APP_VERSION` として渡り、`/api/health` に出る版である
 - develop と `integration/**` に入ると dev へ、master に入ると prod へ、`.github/workflows/deploy.yml` がデプロイする
 
 ## ライセンス
