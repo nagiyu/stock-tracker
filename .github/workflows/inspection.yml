@@ -99,6 +99,11 @@ jobs:
           # Assignee とマイルストーンは付けない (人が付ける)
           ISSUE_URL=$(gh issue create --title "$TITLE" --label "$LABEL" --body-file "$RUNNER_TEMP/inspection-body.md")
 
+          # 点検は、ラベル claude で立つ窓口のセッションが行う。
+          # 窓口のきっかけはラベルを付けるたびに飛び、Issue に付いているラベル全体で絞られるので、
+          # claude はほかのラベルと別の操作で、最後に付ける (一緒に付けると、窓口がラベルの数だけ立つ)
+          gh issue edit "$ISSUE_URL" --add-label claude
+
           {
             echo "✅ 確度の定期点検の Issue を起票した"
             echo ""

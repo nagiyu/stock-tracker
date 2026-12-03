@@ -7,7 +7,7 @@
 
 ## 1. 着手のしかた
 
-1. 人がこの Issue の URL を渡して、Claude Code のセッションを起動する
+1. 起票のときに付くラベル `claude` で、Claude Code のセッション (Issue の窓口) が立ち、点検を行う
 2. Claude は AWS CLI の `--profile nagiyu-prod` で、テーブル `nagiyu-stock-tracker-main-prod` を**読み取りのみ**で使う
 3. セッションの安全判定で prod の読み取りが止まる場合は、人が許可する
 4. 書き込みはしない。点検用のスクリプトは置かない (数字は DynamoDB から取り、その場で集計する)

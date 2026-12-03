@@ -5,7 +5,7 @@ sources:
   - .github/workflows/templates/inspection-body.md
   - .github/workflows/templates/inspection-mkt-section.md
   - .github/workflows/templates/inspection-no-mkt-section.md
-sources_hash: 2adb15bd2730a0e2b4a5335b1690dee90c09879d2667d68b29363c661d45dd69
+sources_hash: 43e307b8cb2e6c1d5d4687641e46fa72818d50d7e977155157848a58d9217db7
 ---
 
 # 確度の定期点検の起票
@@ -33,7 +33,8 @@ flowchart TD
 2. タイトルを組み立てる。`[Stock Tracker 点検] <年>年<月>月 確度の定期点検`。Q-MKT を含むときは `(四半期: Q-MKT を含む)` を足す。
 3. ラベル `stock-tracker-inspection` の open な Issue を 1 件探す。あれば Summary に既存の Issue の番号と URL を書いて、以降のステップを飛ばす。
 4. `prepare-inspection-issue.sh` が本文を作る。`INCLUDE_MKT` が `true` なら対象を `Q-DIR・Q-VOL・Q-MKT (四半期点検)`、それ以外は `Q-DIR・Q-VOL` にし、テンプレート `inspection-body.md` の `{{CREATE_TIME}}` (起票の日時。JST) と `{{TARGETS}}` を置換する。`{{MKT_SECTION}}` の行は、Q-MKT を含めるなら `inspection-mkt-section.md`、含めないなら `inspection-no-mkt-section.md` の中身で置き換える。
-5. ラベル `stock-tracker-inspection` が無ければ作り (すでにあってもエラーにしない)、そのラベルを付けて起票する。Assignee とマイルストーンは付けない (人が付ける)。Summary に、タイトル、Issue の URL、Q-MKT を含むかを書く。
+5. ラベル `stock-tracker-inspection` が無ければ作り (すでにあってもエラーにしない)、そのラベルを付けて起票する。Assignee とマイルストーンは付けない (人が付ける)。
+6. 起票した Issue に、ラベル `claude` を付ける。点検は、このラベルで立つ Issue の窓口のセッションが行う。Summary に、タイトル、Issue の URL、Q-MKT を含むかを書く。
 
 月は JST で数える。起動は UTC の月初 0:00 で、JST でも同じ日の 9:00 にあたる。
 
@@ -47,6 +48,7 @@ flowchart TD
 ## 理由
 
 - 重複確認は、点検の Issue が open のまま積み上がらないようにする。open な Issue が残っているうちは、新しく起票しない。
+- `claude` は、起票とは別の操作で最後に付ける。窓口のきっかけは、ラベルを付けるたびに飛び、Issue に付いているラベル全体で絞られる。起票と一緒に付けると、付けたラベルの数だけ窓口が立つ。
 
 ### 頻度と異常の基準
 
