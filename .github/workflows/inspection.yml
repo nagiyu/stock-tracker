@@ -1,0 +1,113 @@
+name: inspection
+
+# 確度の定期点検を依頼する Issue を、毎月 1 日に起票する。
+# 同じラベルの open な Issue が残っているうちは、新しく起票しない。
+# schedule は既定のブランチ (develop) の内容で動く
+on:
+  schedule:
+    # 毎月 1 日 9:00 JST (0:00 UTC)
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+    inputs:
+      include_mkt:
+        description: 'Q-MKT の節 (四半期点検) を含める'
+        type: boolean
+        default: false
+
+permissions:
+  issues: write
+  contents: read
+
+env:
+  LABEL: stock-tracker-inspection
+
+jobs:
+  create-inspection-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Decide inspection scope
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_INCLUDE_MKT: ${{ inputs.include_mkt }}
+        run: |
+          # 月は JST で数える (起動は UTC の月初 0:00 で、JST でも同じ日の 9:00)
+          YEAR=$(TZ=Asia/Tokyo date +%Y)
+          MONTH=$(TZ=Asia/Tokyo date +%-m)
+
+          # 定期実行では 1・4・7・10 月に Q-MKT を含める。手動実行では入力で選ぶ
+          if [ "$EVENT_NAME" == "workflow_dispatch" ]; then
+            INCLUDE_MKT="$INPUT_INCLUDE_MKT"
+          else
+            case "$MONTH" in
+              1|4|7|10) INCLUDE_MKT=true ;;
+              *) INCLUDE_MKT=false ;;
+            esac
+          fi
+
+          TITLE="[Stock Tracker 点検] ${YEAR}年${MONTH}月 確度の定期点検"
+          if [ "$INCLUDE_MKT" == "true" ]; then
+            TITLE="${TITLE} (四半期: Q-MKT を含む)"
+          fi
+
+          echo "include_mkt=$INCLUDE_MKT" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+
+      - name: Check existing open inspection issue
+        id: duplicate_check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          OPEN_ISSUE=$(gh issue list --label "$LABEL" --state open --limit 1 --json number,url \
+            --jq '.[0] | select(.) | "#\(.number) (\(.url))"')
+
+          if [ -z "$OPEN_ISSUE" ]; then
+            echo "should_create=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "should_create=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "⏭️ $LABEL ラベルの open な Issue があるため、起票を飛ばした"
+            echo ""
+            echo "**既存の Issue**: $OPEN_ISSUE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prepare issue body from template
+        if: steps.duplicate_check.outputs.should_create == 'true'
+        env:
+          INCLUDE_MKT: ${{ steps.scope.outputs.include_mkt }}
+        run: |
+          .github/workflows/scripts/prepare-inspection-issue.sh > "$RUNNER_TEMP/inspection-body.md"
+
+      - name: Create inspection issue
+        if: steps.duplicate_check.outputs.should_create == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: ${{ steps.scope.outputs.title }}
+          INCLUDE_MKT: ${{ steps.scope.outputs.include_mkt }}
+        run: |
+          # 重複の確認と起票はこのラベルで行うので、無ければ作る
+          gh label create "$LABEL" --description "Stock Tracker の確度の定期点検" --color fbca04 || true
+
+          # Assignee とマイルストーンは付けない (人が付ける)
+          ISSUE_URL=$(gh issue create --title "$TITLE" --label "$LABEL" --body-file "$RUNNER_TEMP/inspection-body.md")
+
+          # 点検は、ラベル claude で立つ窓口のセッションが行う。
+          # 窓口のきっかけはラベルを付けるたびに飛び、Issue に付いているラベル全体で絞られるので、
+          # claude はほかのラベルと別の操作で、最後に付ける (一緒に付けると、窓口がラベルの数だけ立つ)
+          gh issue edit "$ISSUE_URL" --add-label claude
+
+          {
+            echo "✅ 確度の定期点検の Issue を起票した"
+            echo ""
+            echo "**タイトル**: $TITLE"
+            echo "**Issue**: $ISSUE_URL"
+            echo "**Q-MKT を含む**: $INCLUDE_MKT"
+          } >> "$GITHUB_STEP_SUMMARY"
