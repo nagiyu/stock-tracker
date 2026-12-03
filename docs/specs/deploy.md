@@ -4,7 +4,7 @@ sources:
   - infra/lib/cloudfront-stack.ts
   - infra/lib/github-actions-stack.ts
   - .github/workflows/deploy.yml
-sources_hash: f717e31987307415b6d33b5f455cf3b7ef6c5c3688bcb5b800ccb639f648aff1
+sources_hash: 35698ca16eb05c21026874431d569f72b9a1e85633f5086f50aa6f9f7d54115c
 ---
 
 # Stock Tracker のデプロイ先
@@ -61,8 +61,8 @@ CloudFront のスタックは `us-east-1` に固定する (CloudFront の制約)
 
 | 項目 | 内容 |
 |---|---|
-| トリガー | 手動実行 (環境と、差分を見るだけ (`diff`) かデプロイまで行う (`deploy`) かを選ぶ) |
-| デプロイ先の環境 | 選んだ環境 |
+| トリガー | develop・`integration/**`・master への push (文書・テスト・検査と点検のワークフローなど、デプロイする資材に関わらないものだけの変更では走らない)。手動実行 (環境と、差分を見るだけ (`diff`) かデプロイまで行う (`deploy`) かを選ぶ) |
+| デプロイ先の環境 | 手動実行は選んだ環境。master への push は prod、それ以外の push は dev |
 | AWS の認証 | デプロイ先の環境と同じ名前の GitHub Environment の変数 `AWS_ROLE_ARN` のロール |
 | 並行実行 | 環境ごとに直列化する。実行中の run は止めず、待機中は最新だけ残す |
 | イメージのタグ | コミットの SHA。web と batch で同じ |
