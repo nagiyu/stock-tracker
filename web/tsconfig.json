@@ -1,0 +1,11 @@
+{
+  "extends": "@nagiyu/tsconfig/web.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"]
+    },
+    "rootDir": ".."
+  },
+  "exclude": ["node_modules", "playwright.config.ts", "tests/**/*"],
+  "references": [{ "path": "../core" }]
+}
