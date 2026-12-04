@@ -11,10 +11,11 @@ Stock Tracker は、株価のチャートとアラートの通知、保有株式
 | `core/` | web と batch が共有するロジック (`@nagiyu/stock-tracker-core`)。publish しない |
 | `web/` | Next.js のアプリ (`@nagiyu/stock-tracker-web`)。Lambda で動かす |
 | `batch/` | アラートの判定・日次サマリー・確度の算出などのバッチ (`@nagiyu/stock-tracker-batch`)。Lambda で動かす |
+| `capture/` | 画面の仕様 (`docs/specs/screen/`) に載せるスクリーンショットを撮る仕組み (`@nagiyu/stock-tracker-capture`)。publish しない |
 | `infra/` | AWS CDK のアプリ。ルートとは別の npm プロジェクト |
 | `docs/` | 要件と仕様 |
 
-core・web・batch は、ルートの `package.json` の npm workspaces で並べている。
+core・web・batch・capture は、ルートの `package.json` の npm workspaces で並べている。
 
 ## 開発
 
@@ -32,6 +33,26 @@ core の契約テスト (`test:contract`) は、DynamoDB Local と、`infra/` �
 `infra/` は `infra/` の中で `npm ci` してから、各 script を使う。
 
 PR では `.github/workflows/check.yml` が検査を流す。
+
+## 画面の撮影
+
+`docs/images/screen/` の画像は、手で撮らず、`capture/` で撮る。web をビルドして起動し、インメモリの DB と差し替えた API の応答で状態を作って、スマホと PC の幅で撮る。
+
+```sh
+npm run build --workspace=@nagiyu/stock-tracker-core
+npm run capture --workspace=@nagiyu/stock-tracker-capture                      # 全部の画面を撮り直す
+npm run capture --workspace=@nagiyu/stock-tracker-capture -- --screen tickers  # 画面を絞る (繰り返して複数指定できる)
+```
+
+| 環境変数 | 使いどころ |
+|---|---|
+| `CAPTURE_OUT_DIR` | 出力先を変える。撮り直して差分が出ないかを、今の画像と比べるとき |
+| `CAPTURE_BASE_URL` | web を起動せず、その URL を撮る。シナリオを試すとき |
+| `CAPTURE_CHROMIUM_PATH` | Playwright の版に合うブラウザが無い環境で、ほかの Chromium を使う |
+
+- 画面と状態は `capture/src/stock-tracker.ts`、データは `capture/src/stock-tracker-data.ts` にある。状態を足したら、画面の仕様の「画面の見た目」にも同じ名前で足す
+- ファイル名は `<画面>-<状態>-<端末>.png` で、画面の名前は `docs/specs/screen/` の文書の名前にそろえる
+- 同じ環境なら同じ画像になるよう、見た目を固定している。ブラウザの版やフォントが違うと、文字の幅が変わって、折り返しの位置がずれることがある。差分が出たら、画面を変えたせいか、環境のせいかを分けてから載せる
 
 ## ブランチとリリース
 

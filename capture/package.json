@@ -1,0 +1,14 @@
+{
+  "name": "@nagiyu/stock-tracker-capture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "docs/specs/screen/ に載せる画面のスクリーンショットを撮る",
+  "scripts": {
+    "capture": "ts-node --transpile-only src/run.ts",
+    "test": "jest",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  }
+}

@@ -4,7 +4,8 @@
   "workspaces": [
     "core",
     "web",
-    "batch"
+    "batch",
+    "capture"
   ],
   "scripts": {
     "test": "npm run test --workspaces --if-present",
