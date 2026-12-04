@@ -1,7 +1,7 @@
 /**
  * 仕様カードのスクリーンショットを撮る。
  *
- *   npm run capture -w @nagiyu/stock-tracker-capture -- [--screen <画面名>]...
+ *   npm run capture -- [--screen <画面名>]...   (capture/ で実行する)
  *
  * `CAPTURE_BASE_URL` を指定すると、サービスを起動せずその URL を撮る (撮影シナリオの試行用)。
  * `CAPTURE_OUT_DIR` を指定すると、画像の出力先を変える (再現性の確認用)。

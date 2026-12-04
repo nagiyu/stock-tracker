@@ -11,11 +11,11 @@ Stock Tracker は、株価のチャートとアラートの通知、保有株式
 | `core/` | web と batch が共有するロジック (`@nagiyu/stock-tracker-core`)。publish しない |
 | `web/` | Next.js のアプリ (`@nagiyu/stock-tracker-web`)。Lambda で動かす |
 | `batch/` | アラートの判定・日次サマリー・確度の算出などのバッチ (`@nagiyu/stock-tracker-batch`)。Lambda で動かす |
-| `capture/` | 画面の仕様 (`docs/specs/screen/`) に載せるスクリーンショットを撮る仕組み (`@nagiyu/stock-tracker-capture`)。publish しない |
 | `infra/` | AWS CDK のアプリ。ルートとは別の npm プロジェクト |
+| `capture/` | 画面の仕様 (`docs/specs/screen/`) に載せるスクリーンショットを撮る仕組み。ルートとは別の npm プロジェクト |
 | `docs/` | 要件と仕様 |
 
-core・web・batch・capture は、ルートの `package.json` の npm workspaces で並べている。
+core・web・batch は、ルートの `package.json` の npm workspaces で並べている。
 
 ## 開発
 
@@ -36,12 +36,15 @@ PR では `.github/workflows/check.yml` が検査を流す。
 
 ## 画面の撮影
 
-`docs/images/screen/` の画像は、手で撮らず、`capture/` で撮る。web をビルドして起動し、インメモリの DB と差し替えた API の応答で状態を作って、スマホと PC の幅で撮る。
+`docs/images/screen/` の画像は、手で撮らず、`capture/` で撮る。web をビルドして起動し、インメモリの DB と差し替えた API の応答で状態を作って、スマホと PC の幅で撮る。web を動かすため、ルートと `capture/` の両方で `npm ci` が要る。
 
 ```sh
+npm ci
 npm run build --workspace=@nagiyu/stock-tracker-core
-npm run capture --workspace=@nagiyu/stock-tracker-capture                      # 全部の画面を撮り直す
-npm run capture --workspace=@nagiyu/stock-tracker-capture -- --screen tickers  # 画面を絞る (繰り返して複数指定できる)
+cd capture
+npm ci
+npm run capture                      # 全部の画面を撮り直す
+npm run capture -- --screen tickers  # 画面を絞る (繰り返して複数指定できる)
 ```
 
 | 環境変数 | 使いどころ |
