@@ -1,0 +1,25 @@
+{
+  "name": "@nagiyu/stock-tracker-batch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/src/minute.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1063.0",
+    "@aws-sdk/client-lambda": "^3.1063.0",
+    "@aws-sdk/lib-dynamodb": "^3.1063.0",
+    "@nagiyu/aws": "^0.1.1",
+    "@nagiyu/common": "^0.1.1",
+    "@nagiyu/stock-tracker-core": "*",
+    "ts-jest": "^29.4.11"
+  }
+}

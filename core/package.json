@@ -1,0 +1,36 @@
+{
+  "name": "@nagiyu/stock-tracker-core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/src/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:contract": "jest --config jest.contract.config.ts",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1063.0",
+    "@aws-sdk/lib-dynamodb": "^3.1063.0",
+    "@mathieuc/tradingview": "^3.5.2",
+    "@nagiyu/aws": "^0.1.1",
+    "@nagiyu/common": "^0.1.1",
+    "bufferutil": "^4.1.0",
+    "date-fns": "^4.4.0",
+    "date-fns-tz": "^3.2.0",
+    "utf-8-validate": "^6.0.6"
+  },
+  "devDependencies": {
+    "@types/mathieuc__tradingview": "^3.5.0"
+  }
+}
