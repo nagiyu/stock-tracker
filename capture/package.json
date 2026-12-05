@@ -1,0 +1,33 @@
+{
+  "name": "@nagiyu/stock-tracker-capture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "docs/specs/screen/ に載せる画面のスクリーンショットを撮る",
+  "scripts": {
+    "capture": "ts-node --transpile-only src/run.ts",
+    "test": "jest",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@jest/types": "^30.3.0",
+    "@nagiyu/eslint-config": "^0.1.1",
+    "@nagiyu/tsconfig": "^0.1.1",
+    "@playwright/test": "1.65.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26",
+    "dotenv": "^18.0.9",
+    "eslint": "^10.4.1",
+    "jest": "^30.3.0",
+    "prettier": "^3.7.4",
+    "ts-jest": "^29.4.11",
+    "ts-node": "^10.9.2",
+    "typescript": "^6"
+  },
+  "engines": {
+    "node": ">=26.0.0",
+    "npm": ">=10.0.0"
+  }
+}
