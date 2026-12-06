@@ -14,17 +14,10 @@
   "devDependencies": {
     "@jest/types": "^30.3.0",
     "@nagiyu/eslint-config": "^0.1.1",
+    "@nagiyu/toolchain": "^0.1.0",
     "@nagiyu/tsconfig": "^0.1.1",
     "@playwright/test": "1.65.1",
-    "@types/jest": "^30.0.0",
-    "@types/node": "^26",
-    "dotenv": "^18.0.9",
-    "eslint": "^10.4.1",
-    "jest": "^30.3.0",
-    "prettier": "^3.7.4",
-    "ts-jest": "^29.4.11",
-    "ts-node": "^10.9.2",
-    "typescript": "^6"
+    "dotenv": "^18.0.9"
   },
   "engines": {
     "node": ">=26.0.0",
