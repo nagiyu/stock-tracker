@@ -9,7 +9,7 @@ FROM base AS builder
 WORKDIR /app
 
 # モノレポ全体のpackage.jsonとソースをコピー
-COPY package*.json ./
+COPY package*.json .npmrc ./
 COPY core ./core/
 COPY web ./web/
 COPY batch ./batch/
