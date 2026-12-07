@@ -10,7 +10,7 @@ sources_hash: 43e307b8cb2e6c1d5d4687641e46fa72818d50d7e977155157848a58d9217db7
 
 # 確度の定期点検の起票
 
-確度の点検を依頼する Issue を、毎月自動で起票するワークフロー。点検が要ることと、システムに組み込まず Issue で行う理由は、[確度の整合性](../requirements/non-functional/forecast-integrity.md)にある。
+確度の点検を依頼する Issue を、毎月自動で起票するワークフロー。点検が要ることと、システムに組み込まず Issue で行う理由は、[確度の整合性](../../requirements/non-functional/forecast-integrity.md)にある。
 
 ## 起点
 
