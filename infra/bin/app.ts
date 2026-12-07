@@ -2,7 +2,7 @@
 import 'source-map-support/register';
 import * as cdk from 'aws-cdk-lib';
 import { SecretsStack } from '../lib/secrets-stack';
-import { WebEcrStack, BatchEcrStack } from '../lib/ecr-stack';
+import { WebEcrStack, BatchEcrStack, DevSyncEcrStack } from '../lib/ecr-stack';
 import { DynamoDBStack } from '../lib/dynamodb-stack';
 import { SNSStack } from '../lib/sns-stack';
 import { LambdaStack } from '../lib/lambda-stack';
@@ -10,6 +10,9 @@ import { CloudFrontStack } from '../lib/cloudfront-stack';
 import { EventBridgeStack } from '../lib/eventbridge-stack';
 import { CloudWatchAlarmsStack } from '../lib/cloudwatch-alarms-stack';
 import { GitHubActionsStack } from '../lib/github-actions-stack';
+import { DevSyncStack } from '../lib/dev-sync-stack';
+import { DevSyncSourceReaderStack } from '../lib/dev-sync-source-reader-stack';
+import { MANIFEST } from '../lib/dev-sync-manifest';
 import { service } from '../lib/service';
 
 const app = new cdk.App();
@@ -147,6 +150,33 @@ const alarmsStack = new CloudWatchAlarmsStack(app, `NagiyuStockTrackerAlarms${en
 alarmsStack.addDependency(lambdaStack);
 alarmsStack.addDependency(dynamoStack);
 alarmsStack.addDependency(snsStack);
+
+// 9. prod の DynamoDB を dev へ写す同期 (dev-sync)。Lambda と ECR は dev アカウントにだけ、
+// prod のテーブルを読むロールは prod アカウントにだけ置く
+if (env === 'dev') {
+  const devSyncEcrStack = new DevSyncEcrStack(app, `NagiyuStockTrackerDevSyncECR${envSuffix}`, {
+    environment: env,
+    env: stackEnv,
+    description: `Stock Tracker dev-sync ECR Repository - ${env} environment`,
+  });
+
+  const devSyncStack = new DevSyncStack(app, `NagiyuStockTrackerDevSync${envSuffix}`, {
+    environment: 'dev',
+    ecrRepositoryName: devSyncEcrStack.repository.repositoryName,
+    manifest: MANIFEST,
+    env: stackEnv,
+    description: `Stock Tracker dev-sync Lambda + EventBridge Scheduler - ${env} environment`,
+  });
+  // dev-sync は dev-sync ECR のイメージを使う
+  devSyncStack.addDependency(devSyncEcrStack);
+}
+
+if (env === 'prod') {
+  new DevSyncSourceReaderStack(app, `NagiyuStockTrackerDevSyncSourceReader${envSuffix}`, {
+    env: stackEnv,
+    description: `Stock Tracker dev-sync source reader role - ${env} environment`,
+  });
+}
 
 // このリポジトリの GitHub Actions 用のロール。ほかのスタックとは独立していて、最初の 1 回は画面から作る
 new GitHubActionsStack(app, `${stackPrefix}GitHubActions${envSuffix}`, {

@@ -30,3 +30,17 @@ export class BatchEcrStack extends EcrStackBase {
     });
   }
 }
+
+/**
+ * Stock Tracker dev-sync ECR Stack
+ *
+ * dev-sync (prod の DynamoDB を dev へ写す同期) Lambda 用の ECR リポジトリを作成します。
+ */
+export class DevSyncEcrStack extends EcrStackBase {
+  constructor(scope: Construct, id: string, props: Omit<EcrStackBaseProps, 'serviceName'>) {
+    super(scope, id, {
+      ...props,
+      serviceName: 'stock-tracker-dev-sync',
+    });
+  }
+}
