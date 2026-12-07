@@ -11,13 +11,14 @@ Stock Tracker は、株価のチャートとアラートの通知、保有株式
 | `core/` | web と batch が共有するロジック (`@nagiyu/stock-tracker-core`)。publish しない |
 | `web/` | Next.js のアプリ (`@nagiyu/stock-tracker-web`)。Lambda で動かす |
 | `batch/` | アラートの判定・日次サマリー・確度の算出などのバッチ (`@nagiyu/stock-tracker-batch`)。Lambda で動かす |
+| `dev-sync/` | prod の DynamoDB の取引所と銘柄を dev へ写す同期 (`@nagiyu/stock-tracker-dev-sync`)。Lambda で動かし、dev にだけデプロイする |
 | `infra/` | AWS CDK のアプリ。ルートとは別の npm プロジェクト |
 | `.claude/skills/exploratory-test/` | 探索的テストの、サービスに固有の部分 (起動の手順と勘所)。進め方の指針は nagiyu-platform の `exploratory-test` スキルにある |
 | `capture/` | 画面の仕様 (`docs/specs/screen/`) に載せるスクリーンショットを撮る仕組み。ルートとは別の npm プロジェクト |
 | `docs-site/` | `docs/` を GitHub Pages に公開する VitePress のサイト。ルートとは別の npm プロジェクト |
 | `docs/` | 要件と仕様 |
 
-core・web・batch は、ルートの `package.json` の npm workspaces で並べている。
+core・web・batch・dev-sync は、ルートの `package.json` の npm workspaces で並べている。
 
 ## 開発
 

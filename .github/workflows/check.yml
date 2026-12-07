@@ -1,6 +1,6 @@
 name: check
 
-# integration/**・develop・master に入る前に、アプリ (core・web・batch) の lint・整形・テスト・ビルドと、契約テストと、Docker のビルドと、E2E を確かめる。
+# integration/**・develop・master に入る前に、アプリ (core・web・batch・dev-sync) の lint・整形・テスト・ビルドと、契約テストと、Docker のビルドと、E2E を確かめる。
 # infra/ は別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・ビルドと CDK のテンプレートが合成できるかを確かめる。
 # capture/ (画面の撮影の仕組み) も別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・型を確かめる。
 # docs-site/ (docs の公開サイト) も別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・型と、サイトがビルドできるかを確かめる。
@@ -55,10 +55,15 @@ jobs:
         run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/stock-tracker-web
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
         run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/stock-tracker-batch
+      # dev-sync は core に依存しないが、core のビルドが落ちた run では、ほかのテストと同じく止める
+      - if: (success() || failure()) && steps.build-core.outcome == 'success'
+        run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/stock-tracker-dev-sync
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
         run: npm run build --workspace=@nagiyu/stock-tracker-web
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
         run: npm run build --workspace=@nagiyu/stock-tracker-batch
+      - if: (success() || failure()) && steps.build-core.outcome == 'success'
+        run: npm run build --workspace=@nagiyu/stock-tracker-dev-sync
 
   contract:
     runs-on: ubuntu-latest
@@ -204,7 +209,7 @@ jobs:
       # 1 つのイメージの失敗で、もう 1 つの結果が見えなくならないようにする
       fail-fast: false
       matrix:
-        app: [web, batch]
+        app: [web, batch, dev-sync]
 
     steps:
       - uses: actions/checkout@v4

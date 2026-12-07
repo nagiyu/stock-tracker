@@ -8,7 +8,7 @@ sources:
   - docs-site/src/layout-tree.ts
   - docs-site/src/sidebar.ts
   - docs/layout.json
-sources_hash: c734e0f62298d6d5660bc3cc90e89cde3f63dd8e8edde782a700eef5dd08b9fc
+sources_hash: 5cccd051e19d16434014498955c0e2f05cc72a8aedc5ecdcf0120e8192bfde28
 ---
 
 # docs の検査と公開
@@ -77,7 +77,7 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 
 ## 理由
 
-- サイトをルートの npm workspaces に入れず、別の npm プロジェクトにするのは、VitePress と mermaid の依存を、アプリ (core・web・batch) の依存と lockfile から切り離すためである。アプリの `npm ci` にも、サイトの `npm ci` にも、相手の依存が入らない。`infra/` と `capture/` と同じ置き方である。
+- サイトをルートの npm workspaces に入れず、別の npm プロジェクトにするのは、VitePress と mermaid の依存を、アプリ (core・web・batch・dev-sync) の依存と lockfile から切り離すためである。アプリの `npm ci` にも、サイトの `npm ci` にも、相手の依存が入らない。`infra/` と `capture/` と同じ置き方である。
 - 配置とリンクの検査を、nagiyu-workflows の `docs-sources` に任せ、このリポジトリに検査のスクリプトを持たないのは、同じ検査を複数のリポジトリが写して持たないためである。サイトのビルドだけは、サイトの本体をこのリポジトリが持つので、このリポジトリの CI で確かめる。
 - `docs/layout.json` に `specs/ci/` を足すのは、このリポジトリが、確度の点検の起票や docs の公開のように、サービスのコードではないワークフローを持ち、その仕様の置き場所が要るためである。nagiyu-platform の CI の仕様と同じ名前にそろえる。
 - 公開を打ち切らないのは、進行中の公開を途中で止めると、サイトが壊れた状態になりうるためである。
