@@ -12,6 +12,7 @@ Stock Tracker は、株価のチャートとアラートの通知、保有株式
 | `web/` | Next.js のアプリ (`@nagiyu/stock-tracker-web`)。Lambda で動かす |
 | `batch/` | アラートの判定・日次サマリー・確度の算出などのバッチ (`@nagiyu/stock-tracker-batch`)。Lambda で動かす |
 | `infra/` | AWS CDK のアプリ。ルートとは別の npm プロジェクト |
+| `.claude/skills/exploratory-test/` | 探索的テストの、サービスに固有の部分 (起動の手順と勘所)。進め方の指針は nagiyu-platform の `exploratory-test` スキルにある |
 | `capture/` | 画面の仕様 (`docs/specs/screen/`) に載せるスクリーンショットを撮る仕組み。ルートとは別の npm プロジェクト |
 | `docs/` | 要件と仕様 |
 
