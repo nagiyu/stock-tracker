@@ -22,6 +22,6 @@
     "@nagiyu/stock-tracker-core": "*"
   },
   "devDependencies": {
-    "@nagiyu/toolchain": "^0.1.0"
+    "@nagiyu/toolchain": "^0.2.0"
   }
 }
