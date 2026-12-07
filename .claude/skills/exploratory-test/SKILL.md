@@ -41,6 +41,8 @@ description: Stock Tracker の探索的テストの、サービスに固有の�
 - 「サマリー更新」は、実在する dev の Lambda を呼びにいく。ローカルでは権限が無く 500 になるが、押さないか、route でモックする。
 - seed の tickers には `tickerId` を自分で渡す (`{取引所の API キー}:{シンボル}` にそろえる)。exchanges の取引時間は、`start` と `end` をトップレベルに置く。
 - 権限なしのロールは、`x-test-user-roles` に関係の無い文字列を入れれば作れる。
+- Node は 26 が要る (`package.json` の `engines`)。コンテナの既定の node が 26 でなければ、`npm ci` が `notsup` で止まる。nodejs.org から 26 の Linux 版を取り、セッションの一時ディレクトリに展開して `PATH` の先頭に置く。探索担当にも、その `PATH` を渡す。
+- スクリーンショットの左下に、Next.js の dev の「N」のバッジと「1 Issue」などの表示が写る。クライアントが `console.error` を出すと出るもので、`next dev` だけの表示である。
 
 ### 勘所の足し方
 
