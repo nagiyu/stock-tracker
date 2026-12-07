@@ -24,7 +24,7 @@ sources:
   - batch/src/temporary-alert-expiry.ts
   - infra/bin/app.ts
   - core/src/entities/exchange.entity.ts
-sources_hash: 69a21bea4d18010429de136684f75b967907ee2b09fa66481529d8992a1af51d
+sources_hash: 57dbf190a10c0c2bc1693ca40d8f5974274040211513978f8f34121e50931580
 ---
 
 # Stock Tracker のテーブル
@@ -222,7 +222,7 @@ Forecast の市場版。`Market`、`Date`、`AxisValues`、`Probabilities` (問�
 
 | 項目 | dev での作られ方 |
 |---|---|
-| Exchange、Ticker | 同期バッチ (dev-sync) が、prod のテーブルから毎日写す。PK が `EXCHANGE#` で始まる項目と、`TICKER#` で始まる項目が対象で、prod で消えたものは dev からも消える ([同期の実行環境](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/services/dev-sync/specs/resource/batch-runtime.md)のジョブ) |
+| Exchange、Ticker | 同期バッチ (dev-sync) が、prod のテーブルから毎日写す。PK が `EXCHANGE#` で始まる項目と、`TICKER#` で始まる項目が対象で、prod で消えたものは dev からも消える ([dev への同期](../../requirements/functional/dev-sync.md)、[同期の実行環境](../resource/dev-sync-runtime.md)のジョブ) |
 | DailySummary | dev のサマリーバッチが作る。prod からは写さない |
 | Forecast、MarketForecast、ModelSnapshot、PerformanceDaily | dev の確度算出バッチが作る。prod からは写さない |
 | Alert、Holding | 写さない。dev で動作確認のために自分で作る |

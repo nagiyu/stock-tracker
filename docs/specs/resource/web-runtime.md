@@ -4,7 +4,7 @@ sources:
   - infra/lib/policies/web-runtime-policy.ts
   - infra/bin/app.ts
   - web/app/api/summaries/refresh/route.ts
-sources_hash: 17bbe8c59369df8349bbce87bb6e0ce8bfd51cf978b8b75a973463da0346e17e
+sources_hash: 01d8597eca4afbd64b4ca32560181edc4d90905cd73943687d8bea96ff019010
 ---
 
 # Web の実行環境
