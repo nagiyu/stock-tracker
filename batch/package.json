@@ -19,7 +19,9 @@
     "@aws-sdk/lib-dynamodb": "^3.1063.0",
     "@nagiyu/aws": "^0.1.1",
     "@nagiyu/common": "^0.1.1",
-    "@nagiyu/stock-tracker-core": "*",
-    "ts-jest": "^29.4.11"
+    "@nagiyu/stock-tracker-core": "*"
+  },
+  "devDependencies": {
+    "@nagiyu/toolchain": "^0.2.0"
   }
 }

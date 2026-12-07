@@ -16,13 +16,18 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
-      # core・web・batch・infra のテストと、その設定 (イメージにもスタックにも入らない)
+      # core・web・batch・dev-sync・infra のテストと、その設定 (イメージにもスタックにも入らない)
       - '*/tests/**'
       - '*/playwright.config.ts'
       - '*/jest.config.ts'
       - '*/jest.contract.config.ts'
+      # 画面の撮影の仕組み (文書の画像を撮るだけで、デプロイしない)
+      - 'capture/**'
+      # docs のサイト (GitHub Pages へは docs-pages-deploy.yml が出す)
+      - 'docs-site/**'
       - '.github/workflows/check.yml'
       - '.github/workflows/docs-sources.yml'
+      - '.github/workflows/docs-pages-deploy.yml'
       - '.github/workflows/npm-weekly-check.yml'
       - '.github/workflows/inspection.yml'
       - '.github/workflows/scripts/**'
@@ -165,11 +170,17 @@ jobs:
       - name: Deploy GitHub Actions roles and base stacks
         working-directory: infra
         run: |
-          npm run cdk -- deploy \
-            "${STACK_PREFIX}GitHubActions${STACK_SUFFIX}" \
-            "${STACK_PREFIX}WebECR${STACK_SUFFIX}" \
-            "${STACK_PREFIX}BatchECR${STACK_SUFFIX}" \
-            "${STACK_PREFIX}Secrets${STACK_SUFFIX}" \
+          stacks=(
+            "${STACK_PREFIX}GitHubActions${STACK_SUFFIX}"
+            "${STACK_PREFIX}WebECR${STACK_SUFFIX}"
+            "${STACK_PREFIX}BatchECR${STACK_SUFFIX}"
+            "${STACK_PREFIX}Secrets${STACK_SUFFIX}"
+          )
+          # dev-sync の ECR は dev にだけある。prod で存在しないスタック名を渡すと cdk deploy が失敗する
+          if [[ "$ENVIRONMENT" == "dev" ]]; then
+            stacks+=("${STACK_PREFIX}DevSyncECR${STACK_SUFFIX}")
+          fi
+          npm run cdk -- deploy "${stacks[@]}" \
             --context env="$ENVIRONMENT" \
             --require-approval never
 
@@ -188,11 +199,8 @@ jobs:
 
     strategy:
       matrix:
-        include:
-          - app: web
-            ecr-stack: WebECR
-          - app: batch
-            ecr-stack: BatchECR
+        # dev-sync のイメージは dev にだけある。prod には ECR のスタックが無いので、matrix に入れない
+        include: ${{ fromJSON(needs.diff.outputs.environment == 'dev' && '[{"app":"web","ecr-stack":"WebECR"},{"app":"batch","ecr-stack":"BatchECR"},{"app":"dev-sync","ecr-stack":"DevSyncECR"}]' || '[{"app":"web","ecr-stack":"WebECR"},{"app":"batch","ecr-stack":"BatchECR"}]') }}
 
     steps:
       - uses: actions/checkout@v4
@@ -215,7 +223,8 @@ jobs:
         with:
           repository-uri: ${{ steps.ecr.outputs.value }}
           dockerfile: ${{ matrix.app }}/Dockerfile
-          build-args: APP_VERSION=${{ matrix.app == 'web' && needs.diff.outputs.web-version || needs.diff.outputs.batch-version }}
+          # dev-sync は版を使わないので、空で渡す
+          build-args: APP_VERSION=${{ matrix.app == 'web' && needs.diff.outputs.web-version || (matrix.app == 'batch' && needs.diff.outputs.batch-version || '') }}
           tags: |
             ${{ env.IMAGE_TAG }}
 

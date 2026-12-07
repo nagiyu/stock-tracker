@@ -1,10 +1,14 @@
 name: check
 
-# develop と master に入る前に、アプリ (core・web・batch) の lint・整形・テスト・ビルドと、契約テストと、Docker のビルドと、E2E を確かめる。
-# infra/ は別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・ビルドと CDK のテンプレートが合成できるかを確かめる
+# integration/**・develop・master に入る前に、アプリ (core・web・batch・dev-sync) の lint・整形・テスト・ビルドと、契約テストと、Docker のビルドと、E2E を確かめる。
+# infra/ は別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・ビルドと CDK のテンプレートが合成できるかを確かめる。
+# capture/ (画面の撮影の仕組み) も別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・型を確かめる。
+# docs-site/ (docs の公開サイト) も別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・型と、サイトがビルドできるかを確かめる。
+# integration/** 向けは Fast、それ以外は Full とし、向き先のブランチで出し分ける。出し分けるのは、アプリのユニットテストのカバレッジの検査と E2E のデバイスだけ。
+# 中身は nagiyu-platform の「サービスの PR 検証」の「Fast と Full の出し分け」に従う
 on:
   pull_request:
-    branches: [develop, master]
+    branches: [develop, master, 'integration/**']
 
 permissions:
   contents: read
@@ -27,6 +31,10 @@ jobs:
       run:
         shell: bash
 
+    env:
+      # integration/** 向け (Fast) はテストだけ、それ以外 (Full) はカバレッジのしきい値つきで流す
+      TEST_SCRIPT: ${{ startsWith(github.base_ref, 'integration/') && 'test' || 'test:coverage' }}
+
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
@@ -39,18 +47,23 @@ jobs:
       - id: build-core
         if: success() || failure()
         run: npm run build --workspace=@nagiyu/stock-tracker-core
-      # カバレッジのしきい値 (各 jest.config.ts) を下回ると、ここで落ちる。
+      # Full では、カバレッジのしきい値 (各 jest.config.ts) を下回ると、ここで落ちる。
       # core のビルドが落ちたときにテストまで走らせると、原因ではない失敗が増えるため止める
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
-        run: npm run test:coverage --workspace=@nagiyu/stock-tracker-core
+        run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/stock-tracker-core
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
-        run: npm run test:coverage --workspace=@nagiyu/stock-tracker-web
+        run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/stock-tracker-web
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
-        run: npm run test:coverage --workspace=@nagiyu/stock-tracker-batch
+        run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/stock-tracker-batch
+      # dev-sync は core に依存しないが、core のビルドが落ちた run では、ほかのテストと同じく止める
+      - if: (success() || failure()) && steps.build-core.outcome == 'success'
+        run: npm run "$TEST_SCRIPT" --workspace=@nagiyu/stock-tracker-dev-sync
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
         run: npm run build --workspace=@nagiyu/stock-tracker-web
       - if: (success() || failure()) && steps.build-core.outcome == 'success'
         run: npm run build --workspace=@nagiyu/stock-tracker-batch
+      - if: (success() || failure()) && steps.build-core.outcome == 'success'
+        run: npm run build --workspace=@nagiyu/stock-tracker-dev-sync
 
   contract:
     runs-on: ubuntu-latest
@@ -124,6 +137,57 @@ jobs:
           npm run synth -- --context env=dev --quiet
           npm run synth -- --context env=prod --quiet
 
+  capture:
+    runs-on: ubuntu-latest
+
+    container:
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: capture
+
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run lint
+      - if: success() || failure()
+        run: npm run format:check
+      # カバレッジのしきい値 (jest.config.ts) を下回ると、ここで落ちる
+      - if: success() || failure()
+        run: npm run test:coverage
+      # 撮影の本体は単体テストを持たないので、型だけは確かめる
+      - if: success() || failure()
+        run: npx tsc -p .
+
+  docs-site:
+    runs-on: ubuntu-latest
+
+    container:
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: docs-site
+
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run lint
+      - if: success() || failure()
+        run: npm run format:check
+      # カバレッジのしきい値 (jest.config.ts) を下回ると、ここで落ちる
+      - if: success() || failure()
+        run: npm run test:coverage
+      # VitePress の設定とテーマは単体テストを持たないので、型だけは確かめる
+      - if: success() || failure()
+        run: npx tsc -p .
+      # docs の書き方が VitePress で通ること (壊れたリンク、Vue と衝突する記法、配置に当たらない文書) を確かめる
+      - if: success() || failure()
+        run: npm run build
+
   docker-build:
     name: docker-build (${{ matrix.app }})
     runs-on: ubuntu-latest
@@ -145,7 +209,7 @@ jobs:
       # 1 つのイメージの失敗で、もう 1 つの結果が見えなくならないようにする
       fail-fast: false
       matrix:
-        app: [web, batch]
+        app: [web, batch, dev-sync]
 
     steps:
       - uses: actions/checkout@v4
@@ -185,7 +249,8 @@ jobs:
       # 1 デバイスの失敗で他のデバイスの結果とレポートが失われないようにする
       fail-fast: false
       matrix:
-        project: [chromium-mobile, chromium-desktop, webkit-mobile]
+        # integration/** 向け (Fast) は chromium-mobile だけ、それ以外 (Full) は 3 デバイス
+        project: ${{ fromJSON(startsWith(github.base_ref, 'integration/') && '["chromium-mobile"]' || '["chromium-mobile","chromium-desktop","webkit-mobile"]') }}
 
     steps:
       - uses: actions/checkout@v4

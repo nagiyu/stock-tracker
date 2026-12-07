@@ -4,7 +4,7 @@ sources:
   - infra/lib/lambda-stack.ts
   - infra/bin/app.ts
   - .github/workflows/deploy.yml
-sources_hash: 2219de997a167ae89a1400c08335164572300e8437d26786fc80ec4d8240949c
+sources_hash: ac6d230d45c4c127cf532403c5eeae50cc3861af8b75320a5cd5b727267038ad
 ---
 
 # シークレット

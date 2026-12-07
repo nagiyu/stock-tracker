@@ -1,0 +1,27 @@
+{
+  "name": "@nagiyu/stock-tracker-dev-sync",
+  "version": "0.1.0",
+  "description": "prod の DynamoDB を dev へ写す同期",
+  "private": true,
+  "type": "module",
+  "main": "dist/src/sync-handler.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1063.0",
+    "@aws-sdk/client-sts": "^3.1073.0",
+    "@aws-sdk/lib-dynamodb": "^3.1063.0",
+    "@nagiyu/aws": "^0.1.1",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@nagiyu/toolchain": "^0.2.0"
+  }
+}

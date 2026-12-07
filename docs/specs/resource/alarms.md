@@ -3,7 +3,7 @@ sources:
   - infra/lib/sns-stack.ts
   - infra/lib/cloudwatch-alarms-stack.ts
   - infra/bin/app.ts
-sources_hash: 592a05e4652b0c39ac538e2a8ad975ec5f441b443778d60f61777798c924f14c
+sources_hash: 1b7ccce1867e1307a58cb0eed80a9ee36afcce7ca7095a666775371a9e7112db
 ---
 
 # アラーム

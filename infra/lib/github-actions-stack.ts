@@ -61,8 +61,8 @@ export class GitHubActionsStack extends cdk.Stack {
             'ecr:CompleteLayerUpload',
             'ecr:PutImage',
           ],
-          // web と batch のイメージを、それぞれのリポジトリに push する
-          resources: ['web', 'batch'].map((app) =>
+          // web と batch のイメージを、それぞれのリポジトリに push する。dev は dev-sync のイメージも push する
+          resources: ['web', 'batch', ...(environment === 'dev' ? ['dev-sync'] : [])].map((app) =>
             getEcrRepositoryArn(
               cdk.Aws.REGION,
               cdk.Aws.ACCOUNT_ID,
