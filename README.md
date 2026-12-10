@@ -37,6 +37,23 @@ core の契約テスト (`test:contract`) は、DynamoDB Local と、`infra/` �
 
 PR では `.github/workflows/check.yml` が検査を流す。
 
+### web をローカルで起動する
+
+E2E と同じく、`web/.env.test` を読ませて起動する。インメモリの DB (`USE_IN_MEMORY_DB`) とテストのユーザー (`SKIP_AUTH_CHECK`・`TEST_USER_ROLES`) を使うので、AWS と auth が無くても画面を触れる。`npm run dev` (`next dev`) は `.env.test` を読まないので、そのままでは DynamoDB に向かう。
+
+```sh
+npm ci
+npm run build --workspace=@nagiyu/stock-tracker-core
+cd web
+NODE_ENV=development DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS="--require dotenv/config" npm run dev
+```
+
+- http://localhost:3000 で開く。ポートを変えるときは `npm run dev -- -p 3100` のように渡す
+- `dotenv` は、すでにある環境変数を上書きしない。`NODE_ENV=development` を先に付けて、`.env.test` の `NODE_ENV=test` を避ける
+- `node --env-file` では起動できない。Next.js が子のプロセスへ `NODE_OPTIONS` で引き継ぐところで、`--env-file= is not allowed in NODE_OPTIONS` で止まる
+- データは空で始まる。`POST /api/test/reset` で初期化し、seed を渡せる (`web/app/api/test/reset/`)
+- ロールは、リクエストの `x-test-user-roles` ヘッダ (`stock-viewer`・`stock-user`・`stock-admin`) で変えられる
+
 ## 画面の撮影
 
 `docs/images/screen/` の画像は、手で撮らず、`capture/` で撮る。web をビルドして起動し、インメモリの DB と差し替えた API の応答で状態を作って、スマホと PC の幅で撮る。web を動かすため、ルートと `capture/` の両方で `npm ci` が要る。
