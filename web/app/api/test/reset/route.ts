@@ -9,7 +9,7 @@
  *   DailySummary）とメモリストアをリセットする。
  * - POST（本文あり）: リセット後、リクエストボディの seed データを投入する。
  *
- * `/api` 配下は middleware（middleware.ts の matcher）で認証チェック対象外のため、
+ * `/api` 配下は proxy（proxy.ts の matcher）で認証チェック対象外のため、
  * このルート自体は認証チェックを行わない。
  */
 
