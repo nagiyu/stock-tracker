@@ -5,6 +5,9 @@
  * TradingView ライブラリには依存しない。
  */
 
+// 価格取得関数は DI で差し替えるため、ESM のライブラリを実際には読み込まない
+jest.mock('@mathieuc/tradingview', () => ({ TradingViewClient: jest.fn() }));
+
 import { TradingViewQuoteProvider } from '../../../../src/services/market-data/tradingview-quote-provider';
 import type { GetCurrentPriceFn } from '../../../../src/services/market-data/tradingview-quote-provider';
 

@@ -37,26 +37,22 @@ const mockLogger = jest.requireMock('@nagiyu/common').logger as {
  */
 type MockChart = {
   setMarket: jest.Mock;
-  onUpdate: jest.Mock;
-  onError: jest.Mock;
+  on: jest.Mock;
   delete: jest.Mock;
-  periods: Array<{
+  // v4 の candles は古い順（末尾が最新）
+  candles: Array<{
     time?: number;
     close?: number;
     open?: number;
-    max?: number;
-    min?: number;
+    high?: number;
+    low?: number;
     volume?: number;
   }>;
 };
 
-type MockSession = {
-  Chart: jest.Mock<MockChart>;
-};
-
 type MockClient = {
-  Session: MockSession;
-  end: jest.Mock;
+  createChart: jest.Mock<MockChart>;
+  close: jest.Mock;
 };
 
 let mockChart: MockChart;
@@ -67,7 +63,7 @@ let onErrorCallback: ((error: Error) => void) | null = null;
 // TradingView ライブラリのモック
 jest.mock('@mathieuc/tradingview', () => {
   return {
-    Client: jest.fn().mockImplementation(() => mockClient),
+    TradingViewClient: jest.fn().mockImplementation(() => mockClient),
   };
 });
 
@@ -80,21 +76,20 @@ describe('TradingView Client', () => {
 
     mockChart = {
       setMarket: jest.fn(),
-      onUpdate: jest.fn((callback: () => void) => {
-        onUpdateCallback = callback;
-      }),
-      onError: jest.fn((callback: (error: Error) => void) => {
-        onErrorCallback = callback;
+      on: jest.fn((event: string, callback: (...args: never[]) => void) => {
+        if (event === 'update') {
+          onUpdateCallback = callback as () => void;
+        } else if (event === 'error') {
+          onErrorCallback = callback as (error: Error) => void;
+        }
       }),
       delete: jest.fn(),
-      periods: [],
+      candles: [],
     };
 
     mockClient = {
-      Session: {
-        Chart: jest.fn().mockReturnValue(mockChart),
-      },
-      end: jest.fn(),
+      createChart: jest.fn().mockReturnValue(mockChart),
+      close: jest.fn().mockResolvedValue(undefined),
     };
   });
 
@@ -103,12 +98,12 @@ describe('TradingView Client', () => {
       test('現在価格を正しく取得できる', async () => {
         // Arrange: モックデータの設定
         const expectedPrice = 150.5;
-        mockChart.periods = [{ close: expectedPrice }];
+        mockChart.candles = [{ close: expectedPrice }];
 
         // Act: getCurrentPrice を非同期で実行
         const pricePromise = getCurrentPrice('NSDQ:AAPL');
 
-        // onUpdate コールバックを実行（WebSocket からのデータ受信をシミュレート）
+        // update のコールバックを実行（WebSocket からのデータ受信をシミュレート）
         if (onUpdateCallback) {
           onUpdateCallback();
         }
@@ -122,13 +117,13 @@ describe('TradingView Client', () => {
           session: 'extended',
         });
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
 
       test('カスタムオプション（timeout, session）を使用して価格を取得できる', async () => {
         // Arrange
         const expectedPrice = 200.75;
-        mockChart.periods = [{ close: expectedPrice }];
+        mockChart.candles = [{ close: expectedPrice }];
 
         // Act
         const pricePromise = getCurrentPrice('NYSE:TSLA', {
@@ -150,9 +145,9 @@ describe('TradingView Client', () => {
         });
       });
 
-      test('リソース管理: chart.delete() と client.end() が必ず呼び出される', async () => {
+      test('リソース管理: chart.delete() と client.close() が必ず呼び出される', async () => {
         // Arrange
-        mockChart.periods = [{ close: 100.0 }];
+        mockChart.candles = [{ close: 100.0 }];
 
         // Act
         const pricePromise = getCurrentPrice('NSDQ:NVDA');
@@ -165,7 +160,7 @@ describe('TradingView Client', () => {
 
         // Assert: リソースクリーンアップが呼ばれているか確認
         expect(mockChart.delete).toHaveBeenCalledTimes(1);
-        expect(mockClient.end).toHaveBeenCalledTimes(1);
+        expect(mockClient.close).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -205,7 +200,7 @@ describe('TradingView Client', () => {
 
         // リソース管理が実行されたか確認
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
 
       test('タイムアウト後にリソースが適切にクリーンアップされる', async () => {
@@ -221,7 +216,7 @@ describe('TradingView Client', () => {
 
         // Assert: エラー時もリソースクリーンアップが呼ばれる
         expect(mockChart.delete).toHaveBeenCalledTimes(1);
-        expect(mockClient.end).toHaveBeenCalledTimes(1);
+        expect(mockClient.close).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -245,7 +240,7 @@ describe('TradingView Client', () => {
 
         // リソース管理が実行されたか確認
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
 
       test('レート制限エラーでエラーをスローする', async () => {
@@ -264,20 +259,20 @@ describe('TradingView Client', () => {
 
         // リソース管理が実行されたか確認
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
     });
 
     describe('異常系: データ取得失敗', () => {
-      test('periods が空配列の場合、タイムアウトまで待機する', async () => {
-        // Arrange: periods が空配列（データなし）
-        mockChart.periods = [];
+      test('candles が空配列の場合、タイムアウトまで待機する', async () => {
+        // Arrange: candles が空配列（データなし）
+        mockChart.candles = [];
         const timeout = 100;
 
         // Act
         const pricePromise = getCurrentPrice('NSDQ:AAPL', { timeout });
 
-        // onUpdate を呼び出してもデータがないため、タイムアウトする
+        // update を発火させてもデータがないため、タイムアウトする
         if (onUpdateCallback) {
           onUpdateCallback();
         }
@@ -286,10 +281,10 @@ describe('TradingView Client', () => {
         await expect(pricePromise).rejects.toThrow(TRADINGVIEW_ERROR_MESSAGES.TIMEOUT);
       });
 
-      test('periods[0].close が undefined の場合、タイムアウトまで待機する', async () => {
+      test('candles の最新の close が undefined の場合、タイムアウトまで待機する', async () => {
         // Arrange
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        mockChart.periods = [{ close: undefined as any }];
+        mockChart.candles = [{ close: undefined as any }];
         const timeout = 100;
 
         // Act
@@ -303,10 +298,10 @@ describe('TradingView Client', () => {
         await expect(pricePromise).rejects.toThrow(TRADINGVIEW_ERROR_MESSAGES.TIMEOUT);
       });
 
-      test('periods[0].close が null の場合、タイムアウトまで待機する', async () => {
+      test('candles の最新の close が null の場合、タイムアウトまで待機する', async () => {
         // Arrange
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        mockChart.periods = [{ close: null as any }];
+        mockChart.candles = [{ close: null as any }];
         const timeout = 100;
 
         // Act
@@ -322,9 +317,9 @@ describe('TradingView Client', () => {
     });
 
     describe('エッジケース', () => {
-      test('chart.delete() がエラーをスローしても、client.end() は実行される', async () => {
+      test('chart.delete() がエラーをスローしても、client.close() は実行される', async () => {
         // Arrange
-        mockChart.periods = [{ close: 100.0 }];
+        mockChart.candles = [{ close: 100.0 }];
         mockChart.delete.mockImplementation(() => {
           throw new Error('delete error');
         });
@@ -340,13 +335,13 @@ describe('TradingView Client', () => {
 
         // Assert: delete でエラーが発生しても、end は呼ばれる
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
 
-      test('client.end() がエラーをスローしても、処理は正常に完了する', async () => {
+      test('client.close() がエラーをスローしても、処理は正常に完了する', async () => {
         // Arrange
-        mockChart.periods = [{ close: 150.0 }];
-        mockClient.end.mockImplementation(() => {
+        mockChart.candles = [{ close: 150.0 }];
+        mockClient.close.mockImplementation(() => {
           throw new Error('end error');
         });
 
@@ -361,25 +356,42 @@ describe('TradingView Client', () => {
 
         // Assert: end でエラーが発生しても、価格は正しく取得される
         expect(actualPrice).toBe(150.0);
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
 
-      test('複数の onUpdate イベントが発生しても、最初の有効なデータのみを返す', async () => {
+      test('client.close() が reject しても、処理は正常に完了する', async () => {
         // Arrange
-        const firstPrice = 100.0;
-        const secondPrice = 200.0;
-        mockChart.periods = [{ close: firstPrice }];
+        mockChart.candles = [{ close: 150.0 }];
+        mockClient.close.mockRejectedValue(new Error('close rejected'));
 
         // Act
-        const pricePromise = getCurrentPrice('NSDQ:AAPL');
+        const pricePromise = getCurrentPrice('NYSE:TSLA');
 
-        // 1回目の onUpdate: 有効なデータ
         if (onUpdateCallback) {
           onUpdateCallback();
         }
 
-        // 2回目の onUpdate: データを変更
-        mockChart.periods = [{ close: secondPrice }];
+        // Assert
+        await expect(pricePromise).resolves.toBe(150.0);
+        expect(mockClient.close).toHaveBeenCalled();
+      });
+
+      test('複数の update イベントが発生しても、最初の有効なデータのみを返す', async () => {
+        // Arrange
+        const firstPrice = 100.0;
+        const secondPrice = 200.0;
+        mockChart.candles = [{ close: firstPrice }];
+
+        // Act
+        const pricePromise = getCurrentPrice('NSDQ:AAPL');
+
+        // 1回目の update イベント: 有効なデータ
+        if (onUpdateCallback) {
+          onUpdateCallback();
+        }
+
+        // 2回目の update イベント: データを変更
+        mockChart.candles = [{ close: secondPrice }];
         if (onUpdateCallback) {
           onUpdateCallback();
         }
@@ -397,7 +409,7 @@ describe('TradingView Client', () => {
       test('getCurrentPrice が既存 client を再利用して価格を取得できる', async () => {
         // Arrange
         const expectedPrice = 150.5;
-        mockChart.periods = [{ close: expectedPrice }];
+        mockChart.candles = [{ close: expectedPrice }];
 
         const session = new TradingViewSession();
         const pricePromise = session.getCurrentPrice('NSDQ:AAPL');
@@ -417,7 +429,7 @@ describe('TradingView Client', () => {
 
       test('カスタムオプション（timeout, session）を指定できる', async () => {
         // Arrange
-        mockChart.periods = [{ close: 200.75 }];
+        mockChart.candles = [{ close: 200.75 }];
 
         const session = new TradingViewSession();
         const pricePromise = session.getCurrentPrice('NYSE:TSLA', {
@@ -437,9 +449,9 @@ describe('TradingView Client', () => {
         });
       });
 
-      test('chart.delete() は呼ばれるが、close() 前は client.end() が呼ばれない', async () => {
+      test('chart.delete() は呼ばれるが、close() 前は client.close() が呼ばれない', async () => {
         // Arrange: クライアント共有の核心テスト
-        mockChart.periods = [{ close: 100.0 }];
+        mockChart.candles = [{ close: 100.0 }];
 
         const session = new TradingViewSession();
         const pricePromise = session.getCurrentPrice('NSDQ:NVDA');
@@ -450,18 +462,18 @@ describe('TradingView Client', () => {
 
         await pricePromise;
 
-        // chart.delete は呼ばれるが client.end はまだ呼ばれない
+        // chart.delete は呼ばれるが client.close はまだ呼ばれない
         expect(mockChart.delete).toHaveBeenCalledTimes(1);
-        expect(mockClient.end).not.toHaveBeenCalled();
+        expect(mockClient.close).not.toHaveBeenCalled();
 
-        // close() を呼ぶと client.end が呼ばれる
+        // close() を呼ぶと client.close が呼ばれる
         await session.close();
-        expect(mockClient.end).toHaveBeenCalledTimes(1);
+        expect(mockClient.close).toHaveBeenCalledTimes(1);
       });
 
-      test('複数回 getCurrentPrice を呼んでも client.end() は close() まで呼ばれない', async () => {
+      test('複数回 getCurrentPrice を呼んでも client.close() は close() まで呼ばれない', async () => {
         // Arrange: 同一 client でチャートを複数回生成するシナリオ
-        mockChart.periods = [{ close: 100.0 }];
+        mockChart.candles = [{ close: 100.0 }];
 
         const session = new TradingViewSession();
 
@@ -477,10 +489,10 @@ describe('TradingView Client', () => {
         await pricePromise2;
 
         expect(mockChart.delete).toHaveBeenCalledTimes(1);
-        expect(mockClient.end).not.toHaveBeenCalled();
+        expect(mockClient.close).not.toHaveBeenCalled();
 
         await session.close();
-        expect(mockClient.end).toHaveBeenCalledTimes(1);
+        expect(mockClient.close).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -490,7 +502,7 @@ describe('TradingView Client', () => {
         await expect(session.getCurrentPrice('AAPL')).rejects.toThrow(
           TRADINGVIEW_ERROR_MESSAGES.INVALID_TICKER
         );
-        expect(mockClient.end).not.toHaveBeenCalled();
+        expect(mockClient.close).not.toHaveBeenCalled();
       });
     });
 
@@ -503,7 +515,7 @@ describe('TradingView Client', () => {
         );
 
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).not.toHaveBeenCalled();
+        expect(mockClient.close).not.toHaveBeenCalled();
       });
     });
 
@@ -521,7 +533,7 @@ describe('TradingView Client', () => {
         );
 
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).not.toHaveBeenCalled();
+        expect(mockClient.close).not.toHaveBeenCalled();
       });
 
       test('レート制限エラーを正しく分類する', async () => {
@@ -537,16 +549,25 @@ describe('TradingView Client', () => {
     });
 
     describe('close()', () => {
-      test('close() は client.end() を呼ぶ', async () => {
+      test('close() は client.close() を呼ぶ', async () => {
         const session = new TradingViewSession();
         await session.close();
-        expect(mockClient.end).toHaveBeenCalledTimes(1);
+        expect(mockClient.close).toHaveBeenCalledTimes(1);
       });
 
-      test('client.end() がエラーをスローしても close() は正常に完了する', async () => {
-        mockClient.end.mockImplementation(() => {
+      test('client.close() がエラーをスローしても close() は正常に完了する', async () => {
+        mockClient.close.mockImplementation(() => {
           throw new Error('end error');
         });
+
+        const session = new TradingViewSession();
+        await expect(session.close()).resolves.toBeUndefined();
+      });
+    });
+
+    describe('close() の reject', () => {
+      test('client.close() が reject しても close() は正常に完了する', async () => {
+        mockClient.close.mockRejectedValue(new Error('close rejected'));
 
         const session = new TradingViewSession();
         await expect(session.close()).resolves.toBeUndefined();
@@ -588,13 +609,13 @@ describe('TradingView Client', () => {
         );
       });
 
-      test('タイムアウト前に onUpdate が呼ばれた場合、firstUpdateAt がタイムスタンプとして記録される', async () => {
+      test('タイムアウト前に update イベントが呼ばれた場合、firstUpdateAt がタイムスタンプとして記録される', async () => {
         const session = new TradingViewSession();
 
         const pricePromise = session.getCurrentPrice('NSDQ:AAPL', { timeout: 50 });
 
-        // onUpdate を発火させるが close を解決しない（periods が空）
-        mockChart.periods = [];
+        // update を発火させるが close を解決しない（candles が空）
+        mockChart.candles = [];
         if (onUpdateCallback) {
           onUpdateCallback();
         }
@@ -610,7 +631,7 @@ describe('TradingView Client', () => {
       });
 
       test('正常取得時に logger.debug が呼ばれる', async () => {
-        mockChart.periods = [{ close: 150.5 }];
+        mockChart.candles = [{ close: 150.5 }];
         const session = new TradingViewSession();
 
         const pricePromise = session.getCurrentPrice('NSDQ:AAPL');
@@ -653,7 +674,7 @@ describe('TradingView Client', () => {
       });
 
       test('seq は呼び出しごとにインクリメントされる', async () => {
-        mockChart.periods = [{ close: 100.0 }];
+        mockChart.candles = [{ close: 100.0 }];
         const session = new TradingViewSession();
 
         const p1 = session.getCurrentPrice('NSDQ:AAPL');
@@ -680,12 +701,12 @@ describe('TradingView Client', () => {
         const mockTimeInSeconds = 1640000000; // 2021-12-20 12:26:40 UTC
         const expectedTimeInMilliseconds = mockTimeInSeconds * 1000;
 
-        mockChart.periods = [
+        mockChart.candles = [
           {
             time: mockTimeInSeconds,
             open: 100.0,
-            max: 110.0,
-            min: 95.0,
+            high: 110.0,
+            low: 95.0,
             close: 105.0,
             volume: 1000000,
           },
@@ -694,7 +715,7 @@ describe('TradingView Client', () => {
         // Act: getChartData を非同期で実行
         const chartDataPromise = getChartData('NSDQ:AAPL', '60', { count: 10 });
 
-        // onUpdate コールバックを実行
+        // update のコールバックを実行
         if (onUpdateCallback) {
           onUpdateCallback();
         }
@@ -716,28 +737,29 @@ describe('TradingView Client', () => {
           session: 'extended',
         });
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
 
       test('複数のチャートデータを正しく取得できる', async () => {
         // Arrange
         const baseTime = 1640000000;
-        mockChart.periods = [
-          {
-            time: baseTime,
-            open: 100.0,
-            max: 110.0,
-            min: 95.0,
-            close: 105.0,
-            volume: 1000000,
-          },
+        // candles は古い順（末尾が最新）
+        mockChart.candles = [
           {
             time: baseTime - 3600, // 1時間前
             open: 95.0,
-            max: 105.0,
-            min: 90.0,
+            high: 105.0,
+            low: 90.0,
             close: 100.0,
             volume: 900000,
+          },
+          {
+            time: baseTime,
+            open: 100.0,
+            high: 110.0,
+            low: 95.0,
+            close: 105.0,
+            volume: 1000000,
           },
         ];
 
@@ -752,8 +774,69 @@ describe('TradingView Client', () => {
 
         // Assert
         expect(chartData).toHaveLength(2);
+        // 戻り値は新しい順（最新が先頭）
         expect(chartData[0].time).toBe(baseTime * 1000);
+        expect(chartData[0]).toEqual({
+          time: baseTime * 1000,
+          open: 100.0,
+          high: 110.0,
+          low: 95.0,
+          close: 105.0,
+          volume: 1000000,
+        });
         expect(chartData[1].time).toBe((baseTime - 3600) * 1000);
+        expect(chartData[1].high).toBe(105.0);
+        expect(chartData[1].low).toBe(90.0);
+      });
+
+      test('count より多い candles がある場合、最新側から count 件を新しい順で返す', async () => {
+        // Arrange: 古い順に 1..5 の終値を持つ 5 本
+        mockChart.candles = [1, 2, 3, 4, 5].map((n) => ({
+          time: 1640000000 + n * 60,
+          open: n,
+          high: n + 1,
+          low: n - 1,
+          close: n,
+          volume: n * 100,
+        }));
+
+        // Act
+        const chartDataPromise = getChartData('NSDQ:AAPL', '1', { count: 3 });
+
+        if (onUpdateCallback) {
+          onUpdateCallback();
+        }
+
+        const chartData = await chartDataPromise;
+
+        // Assert: 最新の 3 本（5, 4, 3）が新しい順
+        expect(chartData.map((d) => d.close)).toEqual([5, 4, 3]);
+      });
+
+      test('count が 500 を超えても最大 500 件に制限される', async () => {
+        // Arrange: 古い順に 600 本
+        mockChart.candles = Array.from({ length: 600 }, (_, i) => ({
+          time: 1640000000 + i * 60,
+          open: i,
+          high: i,
+          low: i,
+          close: i,
+          volume: 1,
+        }));
+
+        // Act
+        const chartDataPromise = getChartData('NSDQ:AAPL', '1', { count: 1000 });
+
+        if (onUpdateCallback) {
+          onUpdateCallback();
+        }
+
+        const chartData = await chartDataPromise;
+
+        // Assert
+        expect(chartData).toHaveLength(500);
+        expect(chartData[0].close).toBe(599);
+        expect(chartData[499].close).toBe(100);
       });
     });
 
@@ -783,7 +866,7 @@ describe('TradingView Client', () => {
 
     describe('異常系: タイムアウト', () => {
       test('タイムアウト時にエラーをスローする', async () => {
-        // Arrange: タイムアウトを短く設定し、onUpdateを呼ばない
+        // Arrange: タイムアウトを短く設定し、update イベントを発火させない
 
         // Act & Assert
         await expect(getChartData('NSDQ:AAPL', '1', { timeout: 100 })).rejects.toThrow(
@@ -792,7 +875,7 @@ describe('TradingView Client', () => {
 
         // リソースクリーンアップが呼ばれることを確認
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
     });
 
@@ -804,7 +887,7 @@ describe('TradingView Client', () => {
         // Act
         const chartDataPromise = getChartData('NSDQ:AAPL', '1');
 
-        // Trigger onError callback
+        // error イベントを発火
         if (onErrorCallback) {
           onErrorCallback(rateError);
         }
@@ -814,7 +897,7 @@ describe('TradingView Client', () => {
 
         // リソースクリーンアップが呼ばれることを確認
         expect(mockChart.delete).toHaveBeenCalled();
-        expect(mockClient.end).toHaveBeenCalled();
+        expect(mockClient.close).toHaveBeenCalled();
       });
 
       test('その他の接続エラーをスローする', async () => {
@@ -824,7 +907,7 @@ describe('TradingView Client', () => {
         // Act
         const chartDataPromise = getChartData('NSDQ:AAPL', '1');
 
-        // Trigger onError callback
+        // error イベントを発火
         if (onErrorCallback) {
           onErrorCallback(connectionError);
         }
@@ -842,12 +925,12 @@ describe('TradingView Client', () => {
         mockChart.delete.mockImplementationOnce(() => {
           throw new Error('Delete error');
         });
-        mockChart.periods = [
+        mockChart.candles = [
           {
             time: 1640000000,
             open: 100.0,
-            max: 110.0,
-            min: 95.0,
+            high: 110.0,
+            low: 95.0,
             close: 105.0,
             volume: 1000000,
           },
@@ -875,17 +958,17 @@ describe('TradingView Client', () => {
         consoleDebugSpy.mockRestore();
       });
 
-      test('client.end()でエラーが発生しても処理を継続', async () => {
+      test('client.close()でエラーが発生しても処理を継続', async () => {
         // Arrange
-        mockClient.end.mockImplementationOnce(() => {
+        mockClient.close.mockImplementationOnce(() => {
           throw new Error('End error');
         });
-        mockChart.periods = [
+        mockChart.candles = [
           {
             time: 1640000000,
             open: 100.0,
-            max: 110.0,
-            min: 95.0,
+            high: 110.0,
+            low: 95.0,
             close: 105.0,
             volume: 1000000,
           },
