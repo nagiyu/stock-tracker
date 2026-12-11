@@ -38,6 +38,12 @@ describe('HoldingDeleteDialog', () => {
     expect(screen.queryByText('以下の売りアラートも合わせて削除されます。')).toBeNull();
   });
 
+  it('保有数の小数 4 桁を丸めずに表示する', () => {
+    renderDelete({ holding: { ...holding, quantity: 0.0001 } });
+
+    expect(screen.getByText('0.0001')).toBeTruthy();
+  });
+
   it('一緒に削除される売りアラートを条件付きで一覧表示する', () => {
     renderDelete({
       sellAlerts: [

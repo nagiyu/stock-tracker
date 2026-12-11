@@ -1,0 +1,84 @@
+/** @jest-environment jsdom */
+import React from 'react';
+import { cleanup, render, waitFor } from '@testing-library/react';
+import type { EChartsOption } from 'echarts';
+import StockChart from '../../../components/StockChart';
+
+let capturedOption: EChartsOption | null = null;
+
+jest.mock('echarts-for-react', () => ({
+  __esModule: true,
+  default: ({ option }: { option: EChartsOption }) => {
+    capturedOption = option;
+    return React.createElement('div', { 'data-testid': 'mock-echarts' });
+  },
+}));
+
+const chartResponse = {
+  tickerId: 'TSE:7203',
+  symbol: '7203',
+  timeframe: '60',
+  data: [
+    { time: 1700003600000, open: 110, high: 120, low: 100, close: 115, volume: 2000 },
+    { time: 1700000000000, open: 100, high: 112, low: 95, close: 105, volume: 1000 },
+  ],
+};
+
+type AxisOption = {
+  axisLabel?: { show?: boolean; rotate?: number };
+  min?: (extent: { min: number; max: number }) => number;
+  max?: (extent: { min: number; max: number }) => number;
+};
+
+describe('StockChart の ECharts オプション', () => {
+  beforeEach(() => {
+    capturedOption = null;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => chartResponse,
+    }) as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    cleanup();
+    jest.clearAllMocks();
+  });
+
+  const renderChart = async (props: Partial<React.ComponentProps<typeof StockChart>> = {}) => {
+    render(React.createElement(StockChart, { tickerId: 'TSE:7203', timeframe: '60', ...props }));
+    await waitFor(() => expect(capturedOption).not.toBeNull());
+    return capturedOption as unknown as {
+      xAxis: AxisOption[];
+      yAxis: AxisOption[];
+      grid: unknown[];
+    };
+  };
+
+  it('日付ラベルを出来高の xAxis 側に出し、価格側は隠す', async () => {
+    const option = await renderChart();
+
+    expect(option.xAxis[0].axisLabel?.show).toBe(false);
+    expect(option.xAxis[1].axisLabel?.show).toBe(true);
+    expect(option.xAxis[1].axisLabel?.rotate).toBe(45);
+    expect(option.grid).toHaveLength(2);
+  });
+
+  it('価格軸の範囲に、データの範囲外の目標価格を含める', async () => {
+    const option = await renderChart({
+      holdingPrice: 300,
+      alertLines: [{ price: 50, label: '下限', type: 'lower' }],
+    });
+
+    const extent = { min: 95, max: 120 };
+    expect(option.yAxis[0].max?.(extent)).toBeGreaterThan(300);
+    expect(option.yAxis[0].min?.(extent)).toBeLessThan(50);
+  });
+
+  it('線が無いとき、価格軸の範囲はデータの範囲に余白を足して丸めたものになる', async () => {
+    const option = await renderChart();
+
+    const extent = { min: 100, max: 200 };
+    expect(option.yAxis[0].min?.(extent)).toBe(90);
+    expect(option.yAxis[0].max?.(extent)).toBe(210);
+  });
+});

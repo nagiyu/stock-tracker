@@ -10,6 +10,8 @@ import { formatJstDateTime } from '@nagiyu/common';
 import type { AlertLine } from '../types/alert';
 import { buildChartMarkLines } from '../lib/chart-overlay-lines';
 import { AUTO_REFRESH_INTERVAL_MS } from '../lib/constants';
+import { computePriceAxisRange } from '../lib/chart-price-range';
+import { AXIS_LABEL_FONT_SIZE, AXIS_LABEL_ROTATE, CHART_GRIDS } from '../lib/chart-layout';
 
 /**
  * チャートデータポイント型定義
@@ -153,6 +155,7 @@ export default function StockChart({
       holdingPrice ?? chartData.holdingAveragePrice,
       alertLines
     );
+    const markLinePrices = markLineData.map((line) => line.yAxis);
 
     return {
       title: {
@@ -202,29 +205,15 @@ export default function StockChart({
           `;
         },
       },
-      grid: [
-        {
-          left: '5%',
-          right: '5%',
-          top: '15%',
-          height: '60%',
-        },
-        {
-          left: '5%',
-          right: '5%',
-          top: '80%',
-          height: '15%',
-        },
-      ],
+      grid: CHART_GRIDS,
+      // 日付ラベルは出来高のグラフの下に出す。価格のグラフ側に出すと、回転したラベルが出来高に重なる
       xAxis: [
         {
           type: 'category',
           data: dates,
           gridIndex: 0,
           axisLabel: {
-            show: true,
-            fontSize: 10,
-            rotate: 45,
+            show: false,
           },
         },
         {
@@ -232,7 +221,9 @@ export default function StockChart({
           data: dates,
           gridIndex: 1,
           axisLabel: {
-            show: false,
+            show: true,
+            fontSize: AXIS_LABEL_FONT_SIZE,
+            rotate: AXIS_LABEL_ROTATE,
           },
         },
       ],
@@ -240,6 +231,11 @@ export default function StockChart({
         {
           scale: true,
           gridIndex: 0,
+          // markLine の価格が範囲外だと線が描かれないので、線の価格も範囲に含める
+          min: (extent: { min: number; max: number }) =>
+            computePriceAxisRange(extent, markLinePrices).min,
+          max: (extent: { min: number; max: number }) =>
+            computePriceAxisRange(extent, markLinePrices).max,
           splitLine: {
             show: true,
           },

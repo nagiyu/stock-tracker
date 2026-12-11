@@ -35,6 +35,7 @@ import HoldingFormDialog from '../../components/HoldingFormDialog';
 import type { AlertResponse } from '../../types/alert';
 import { resolveInitialCurrency } from '../../lib/holding-currency';
 import { fetchAllPages } from '../../lib/fetch-all-pages';
+import { formatQuantity } from '../../lib/number-format';
 import type { ExchangeMarket } from '@nagiyu/stock-tracker-core';
 
 // エラーメッセージ定数
@@ -674,7 +675,7 @@ export default function HoldingsPage() {
                           {holding.name}
                         </Typography>
                       </TableCell>
-                      <TableCell align="right">{holding.quantity.toLocaleString()}</TableCell>
+                      <TableCell align="right">{formatQuantity(holding.quantity)}</TableCell>
                       <TableCell align="right">
                         {holding.averagePrice.toLocaleString()} {holding.currency}
                       </TableCell>
