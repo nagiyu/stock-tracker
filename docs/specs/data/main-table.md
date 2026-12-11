@@ -123,7 +123,7 @@ Stock Tracker が持つ、1 つの DynamoDB のテーブル。アラート、保
 | `Key` | 文字列 | TradingView 用のキー。ティッカー ID の生成に使う。作成後に変えられない |
 | `Timezone` | 文字列 | IANA 形式のタイムゾーン |
 | `Start`、`End` | 文字列 | 取引時間 (`HH:MM`)。時間外取引を含む |
-| `PriceSource` | 文字列 | `tradingview` か `finnhub` ([価格の取得元](../term/price-source.md))。属性がないときは `tradingview` として読み、ほかの値のときは、その取引所を含む取得をエラーにする |
+| `PriceSource` | 文字列 | `tradingview` か `finnhub` ([価格の取得元](../term/price-source.md))。必須。属性がないか、ほかの値のときは、その取引所を含む取得をエラーにする |
 | `Market` | 文字列 | `JP` か `US`。省略できる。属性がないときは未設定として読み、ほかの値のときは、その取引所を含む取得をエラーにする。未設定の取引所は確度の算出の対象外 |
 
 ### Ticker

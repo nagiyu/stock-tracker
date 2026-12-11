@@ -18,11 +18,7 @@ import {
   type EntityPatch,
 } from '@nagiyu/aws';
 import type { ExchangeEntity, ExchangeKey } from '../entities/exchange.entity.js';
-import {
-  PRICE_SOURCES,
-  DEFAULT_PRICE_SOURCE,
-  EXCHANGE_MARKETS,
-} from '../entities/exchange.entity.js';
+import { PRICE_SOURCES, EXCHANGE_MARKETS } from '../entities/exchange.entity.js';
 
 /**
  * 全取引所を ExchangeTickerIndex(GSI3) から一括取得するための固定パーティションキー。
@@ -127,8 +123,6 @@ export class ExchangeMapper implements EntityMapper<ExchangeEntity, ExchangeKey>
   /**
    * DynamoDB Item を Entity に変換
    *
-   * PriceSource を持たない取引所 (属性を足す前に作ったもの) は、既定のデータソースで読む。
-   *
    * @param item - DynamoDB Item
    * @returns Exchange Entity
    * @throws InvalidEntityDataError 必須の属性が無いとき、または属性の値が不正なとき
@@ -141,10 +135,7 @@ export class ExchangeMapper implements EntityMapper<ExchangeEntity, ExchangeKey>
       timezone: validateStringField(item.Timezone, 'Timezone'),
       start: validateStringField(item.Start, 'Start'),
       end: validateStringField(item.End, 'End'),
-      priceSource:
-        readOptionalField(item, 'PriceSource', (value, name) =>
-          validateEnumField(value, name, PRICE_SOURCES)
-        ) ?? DEFAULT_PRICE_SOURCE,
+      priceSource: validateEnumField(item.PriceSource, 'PriceSource', PRICE_SOURCES),
       market: readOptionalField(item, 'Market', (value, name) =>
         validateEnumField(value, name, EXCHANGE_MARKETS)
       ),
