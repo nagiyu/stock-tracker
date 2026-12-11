@@ -83,6 +83,11 @@ export default function HomePageClient({ children }: HomePageClientProps) {
   // 人が選択を変えたかどうか。読み込みや補正だけで URL を書き換えると、API の一時的な失敗で
   // 共有 URL のクエリを消してしまうため、書き戻しは人の操作に限る
   const [selectionChangedByUser, setSelectionChangedByUser] = useState<boolean>(false);
+  // 初回反映の結果を信頼してよいか。一覧の取得に失敗した場合、クエリが無効なのか確かめられないので、
+  // その場合は URL を直さず共有 URL のクエリを残す。クエリに取引所が無ければ判定する材料が要らない
+  const [initialSyncVerified, setInitialSyncVerified] = useState<boolean>(!queryExchangeId);
+  // 無効なクエリの補正は初回反映の直後に 1 回だけ行う。以降の URL の変化を状態で上書きしないため
+  const urlCorrectionDoneRef = useRef<boolean>(false);
   const [barCount, setBarCount] = useState<ChartBarCount>(DEFAULT_CHART_BAR_COUNT);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(false);
 
@@ -310,9 +315,10 @@ export default function HomePageClient({ children }: HomePageClientProps) {
     if (!exists || !queryTickerId) {
       // 続くティッカーの反映が無いので、ここで初回反映が終わる
       initialSelectionAppliedRef.current.ticker = true;
+      setInitialSyncVerified(!exchangesError);
       setInitialSyncDone(true);
     }
-  }, [exchanges, exchangesFetched, queryExchangeId, queryTickerId]);
+  }, [exchanges, exchangesFetched, exchangesError, queryExchangeId, queryTickerId]);
 
   // URL クエリの tickerId を初期選択に反映
   useEffect(() => {
@@ -329,18 +335,26 @@ export default function HomePageClient({ children }: HomePageClientProps) {
     if (exists) {
       setTicker(queryTickerId);
     }
+    setInitialSyncVerified(!tickersError);
     setInitialSyncDone(true);
-  }, [exchange, tickers, tickersFetchedFor, queryTickerId]);
+  }, [exchange, tickers, tickersError, tickersFetchedFor, queryTickerId]);
 
   // 人が選択を変えたあと、初回反映が済んでいれば選択状態を URL に書き戻す。
+  // 人が触れていなくても、初回反映で無効なクエリが既定値に置き換わっていたら 1 回だけ直す。
+  // 画面と URL が食い違ったまま共有されるのを防ぐ。クエリが有効なら buildHomeUrl が null を返し何もしない。
   // 反映の待機中に変えた分は、反映が済んだ時点で最新の状態ごと書き戻される。
   // 履歴を積まないよう replace 相当で更新する。
   // router.replace は動的レンダリングのレイアウトごとサーバーへ RSC を取りに行くため、
   // 選択のたびに往復が発生する。history API なら往復なしで useSearchParams に同期される
   useEffect(() => {
-    if (!initialSyncDone || !selectionChangedByUser) {
+    if (!initialSyncDone) {
       return;
     }
+    const shouldCorrect = initialSyncVerified && !urlCorrectionDoneRef.current;
+    if (!selectionChangedByUser && !shouldCorrect) {
+      return;
+    }
+    urlCorrectionDoneRef.current = true;
 
     const nextUrl = buildHomeUrl(pathname, searchParams.toString(), {
       exchangeId: exchange,
@@ -352,6 +366,7 @@ export default function HomePageClient({ children }: HomePageClientProps) {
     }
   }, [
     initialSyncDone,
+    initialSyncVerified,
     selectionChangedByUser,
     exchange,
     ticker,

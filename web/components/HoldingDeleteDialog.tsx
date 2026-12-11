@@ -3,6 +3,7 @@
 import { Alert, Box, Typography } from '@mui/material';
 import { ConfirmDialog } from '@nagiyu/ui';
 import type { AlertResponse } from '../types/alert';
+import { formatQuantity } from '../lib/number-format';
 
 export interface HoldingDeleteTarget {
   symbol: string;
@@ -76,7 +77,7 @@ export default function HoldingDeleteDialog({
             <strong>銘柄名:</strong> {holding.name}
           </Typography>
           <Typography variant="body2">
-            <strong>保有数:</strong> {holding.quantity.toLocaleString()}
+            <strong>保有数:</strong> {formatQuantity(holding.quantity)}
           </Typography>
           <Typography variant="body2">
             <strong>平均取得価格:</strong> {holding.averagePrice.toLocaleString()}{' '}

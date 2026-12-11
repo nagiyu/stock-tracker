@@ -41,6 +41,7 @@ import {
 } from '@/lib/forecast-view/labels';
 import { ERROR_MESSAGES } from '@/lib/error-messages';
 import { fetchForecastDetail } from '@/lib/forecast-view/fetch-detail';
+import { formatQuantity } from '@/lib/number-format';
 
 interface SummaryDetailDialogProps {
   open: boolean;
@@ -375,7 +376,7 @@ export default function SummaryDetailDialog({
                         保有数
                       </TableCell>
                       <TableCell>
-                        {summary.holding?.quantity.toLocaleString('ja-JP') ?? '-'}
+                        {summary.holding ? formatQuantity(summary.holding.quantity) : '-'}
                       </TableCell>
                     </TableRow>
                     <TableRow>

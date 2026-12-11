@@ -5,7 +5,7 @@ sources:
   - web/components/HoldingDeleteDialog.tsx
   - web/lib/fetch-all-pages.ts
   - web/lib/holding-currency.ts
-sources_hash: 0d7095a84e3b742abdd78ed1cde7b7b04508638f6cc7a5faff0e8c99e9eaa42f
+sources_hash: b5890911f61e428d84661a6d54ca41b81133280ce7f7ff39059e5d33c6bc5116
 ---
 
 # 保有株式画面
@@ -24,7 +24,7 @@ sources_hash: 0d7095a84e3b742abdd78ed1cde7b7b04508638f6cc7a5faff0e8c99e9eaa42f
 
 | 部分 | 内容 |
 |---|---|
-| 一覧 | 列は取引所、ティッカー (シンボルと銘柄名)、保有数、平均取得価格、通貨。書き込み権限があれば、アラートと操作の列が付く |
+| 一覧 | 列は取引所、ティッカー (シンボルと銘柄名)、保有数 (小数 4 桁まで)、平均取得価格、通貨。書き込み権限があれば、アラートと操作の列が付く |
 | アラートの列 | 有効な売りアラートがある銘柄は「アラート設定済」、なければ「売りアラート」のボタン |
 | 登録・編集の入力 | 取引所、ティッカー、保有数、平均取得価格、通貨 |
 
