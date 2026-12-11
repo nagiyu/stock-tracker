@@ -268,9 +268,12 @@ describe('ExchangeMapper', () => {
       expect(entity.priceSource).toBe('tradingview');
     });
 
-    it('PriceSource が無効な値の場合は DEFAULT_PRICE_SOURCE にフォールバックする', () => {
-      expect(mapper.toEntity(buildItem({ PriceSource: 'invalid-source' })).priceSource).toBe(
-        DEFAULT_PRICE_SOURCE
+    it('PriceSource が無効な値の場合は InvalidEntityDataError をスローする', () => {
+      expect(() => mapper.toEntity(buildItem({ PriceSource: 'invalid-source' }))).toThrow(
+        InvalidEntityDataError
+      );
+      expect(() => mapper.toEntity(buildItem({ PriceSource: 'invalid-source' }))).toThrow(
+        /PriceSource/
       );
     });
 
@@ -286,8 +289,11 @@ describe('ExchangeMapper', () => {
       expect(mapper.toEntity(buildItem({ Market: market })).market).toBe(market);
     });
 
-    it('Market が無効な値の場合は undefined（未設定）にフォールバックする', () => {
-      expect(mapper.toEntity(buildItem({ Market: 'invalid-market' })).market).toBeUndefined();
+    it('Market が無効な値の場合は InvalidEntityDataError をスローする', () => {
+      expect(() => mapper.toEntity(buildItem({ Market: 'invalid-market' }))).toThrow(
+        InvalidEntityDataError
+      );
+      expect(() => mapper.toEntity(buildItem({ Market: 'invalid-market' }))).toThrow(/Market/);
     });
   });
 

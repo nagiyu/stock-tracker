@@ -97,10 +97,11 @@ Stock Tracker が持つ、1 つの DynamoDB のテーブル。アラート、保
 | `LogicalOperator` | 文字列 | `AND` か `OR`。ないこともある |
 | `CustomMessage` | 文字列 | 通知の文面。空でないときだけ保存する |
 | `Subscription` | マップ | Web Push の購読 (`endpoint`、`keys.p256dh`、`keys.auth`)。購読はアラートに埋め込んで持つ |
-| `Temporary` | 真偽値 | [一時通知](../term/temporary-alert.md)のときだけ `true` で保存する |
+| `Temporary` | 真偽値 | [一時通知](../term/temporary-alert.md)なら `true`。作成では一時通知のときだけ保存し、更新で一時通知を解除すると `false` になる。`false` と、属性がないときは、一時通知でないとして読む |
 | `TemporaryExpireDate` | 文字列 | 一時通知の期限。一時通知のときだけ |
 | `TTL` | 数値 | 期限が過ぎた一時通知と、ユーザーが手動で無効化した一時通知に、[一時アラート失効バッチ](../batch/temporary-alert-expiry.md)が、無効化と同時に付ける。バッチが処理した時刻の 7 日後のエポック秒 |
 
+- `LogicalOperator`、`CustomMessage`、`Temporary`、`TemporaryExpireDate` は、属性がなければ未設定として読み、あって上の制約に合わない値 (空の文字列を含む) なら読めない項目として扱う
 - `TTL` の付いたアラートは、ユーザーのアラート一覧に出ない (理由は[失効バッチ](../batch/temporary-alert-expiry.md)の「理由」)。ユーザーが手動で無効化しただけのアラート (`TTL` なし) は一覧に残る
 - 購読の保存属性は `Subscription`。小文字始まりの `subscription` と、平坦な `SubscriptionEndpoint`、`SubscriptionKeysP256dh`、`SubscriptionKeysAuth` の属性は、コードが読むだけで書かない。これらで残っている項目も読める
 
@@ -122,8 +123,8 @@ Stock Tracker が持つ、1 つの DynamoDB のテーブル。アラート、保
 | `Key` | 文字列 | TradingView 用のキー。ティッカー ID の生成に使う。作成後に変えられない |
 | `Timezone` | 文字列 | IANA 形式のタイムゾーン |
 | `Start`、`End` | 文字列 | 取引時間 (`HH:MM`)。時間外取引を含む |
-| `PriceSource` | 文字列 | `tradingview` か `finnhub` ([価格の取得元](../term/price-source.md))。属性がないか、ほかの値のときは `tradingview` として読む |
-| `Market` | 文字列 | `JP` か `US`。省略できる。属性がないか、ほかの値のときは未設定として読み、未設定の取引所は確度の算出の対象外 |
+| `PriceSource` | 文字列 | `tradingview` か `finnhub` ([価格の取得元](../term/price-source.md))。属性がないときは `tradingview` として読み、ほかの値のときは、その取引所を含む取得をエラーにする |
+| `Market` | 文字列 | `JP` か `US`。省略できる。属性がないときは未設定として読み、ほかの値のときは、その取引所を含む取得をエラーにする。未設定の取引所は確度の算出の対象外 |
 
 ### Ticker
 
