@@ -5,7 +5,7 @@ sources:
   - infra/lib/cloudfront-stack.ts
   - infra/lib/github-actions-stack.ts
   - .github/workflows/deploy.yml
-sources_hash: 65cb678fe4fb9b00d97f89288d6dfd8ea017c7dec0d0ea37e1845968433f8c27
+sources_hash: ca1cb6a5adff97328edd6624634cfbe9970a02555b077f5578530d94fdf49362
 ---
 
 # Stock Tracker のデプロイ先

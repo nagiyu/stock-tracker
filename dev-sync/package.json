@@ -18,10 +18,10 @@
     "@aws-sdk/client-dynamodb": "^3.1063.0",
     "@aws-sdk/client-sts": "^3.1073.0",
     "@aws-sdk/lib-dynamodb": "^3.1063.0",
-    "@nagiyu/aws": "^0.1.1",
+    "@nagiyu/aws": "^0.4.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@nagiyu/toolchain": "^0.2.0"
+    "@nagiyu/toolchain": "^0.3.0"
   }
 }
