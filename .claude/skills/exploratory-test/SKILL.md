@@ -37,6 +37,7 @@ description: Stock Tracker の探索的テストの、サービスに固有の�
     - exchanges に `market: "JP" | "US"` を付ける。付けないと、保有株式の登録フォームの通貨の初期値が空になる。
 - DailySummary は seed できないので、サマリーの詳細と確度の表示は探索できない。
 - アラートの作成には Web Push の購読のモックが要る (`tests/e2e/alert-management.spec.ts` の `mockPushSubscription`)。
+- アラート設定のダイアログは、開くたびにチャートを取りにいく。チャートを見ないなら、`**/api/chart/**` を `page.route` で固定の応答にしておくと、TradingView の待ち時間とノイズが減る。スマホの幅では、入力欄の多くがチャートの下にあるので、撮る前に `scrollIntoViewIfNeeded` する。
 - チャート (TradingView) は TSE (例: `TSE:7203`) なら取得できる。NASDAQ は API キーを `NASDAQ` にする (`NSDQ` は無効)。
 - 「サマリー更新」は、実在する dev の Lambda を呼びにいく。ローカルでは権限が無く 500 になるが、押さないか、route でモックする。
 - seed の tickers には `tickerId` を自分で渡す (`{取引所の API キー}:{シンボル}` にそろえる)。exchanges の取引時間は、`start` と `end` をトップレベルに置く。
