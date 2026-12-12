@@ -359,10 +359,16 @@ describe('AlertMapper', () => {
       expect(mapper.toEntity(buildItem({ LogicalOperator: op })).logicalOperator).toBe(op);
     });
 
-    it('LogicalOperator が未指定または不正な値の場合、Entity に含まれない', () => {
+    it('LogicalOperator が未指定の場合、Entity に含まれない', () => {
       expect(mapper.toEntity(buildItem())).not.toHaveProperty('logicalOperator');
-      expect(mapper.toEntity(buildItem({ LogicalOperator: 'XOR' }))).not.toHaveProperty(
-        'logicalOperator'
+    });
+
+    it('LogicalOperator が不正な値の場合は InvalidEntityDataError をスローする', () => {
+      expect(() => mapper.toEntity(buildItem({ LogicalOperator: 'XOR' }))).toThrow(
+        InvalidEntityDataError
+      );
+      expect(() => mapper.toEntity(buildItem({ LogicalOperator: 'XOR' }))).toThrow(
+        /LogicalOperator/
       );
     });
 
@@ -375,14 +381,39 @@ describe('AlertMapper', () => {
       expect(entity.temporaryExpireDate).toBe('2024-01-02');
     });
 
-    it('Temporary が未設定の場合、Entity に temporary は含まれない', () => {
+    it('Temporary が未設定または false の場合、Entity に temporary は含まれない', () => {
       expect(mapper.toEntity(buildItem())).not.toHaveProperty('temporary');
+      expect(mapper.toEntity(buildItem({ Temporary: false }))).not.toHaveProperty('temporary');
     });
 
-    it('CustomMessage がある場合は復元され、空文字列の場合は含まれない', () => {
-      expect(mapper.toEntity(buildItem({ CustomMessage: 'メモ' })).customMessage).toBe('メモ');
-      expect(mapper.toEntity(buildItem({ CustomMessage: '' }))).not.toHaveProperty('customMessage');
+    it('Temporary が真偽値でない場合は InvalidEntityDataError をスローする', () => {
+      expect(() => mapper.toEntity(buildItem({ Temporary: 'true' }))).toThrow(/Temporary/);
     });
+
+    it('TemporaryExpireDate が未設定の場合、Entity に含まれない', () => {
+      expect(mapper.toEntity(buildItem())).not.toHaveProperty('temporaryExpireDate');
+    });
+
+    it.each([[''], [20240102]])(
+      'TemporaryExpireDate が %p の場合は InvalidEntityDataError をスローする',
+      (value) => {
+        expect(() => mapper.toEntity(buildItem({ TemporaryExpireDate: value }))).toThrow(
+          /TemporaryExpireDate/
+        );
+      }
+    );
+
+    it('CustomMessage がある場合は復元され、未設定の場合は含まれない', () => {
+      expect(mapper.toEntity(buildItem({ CustomMessage: 'メモ' })).customMessage).toBe('メモ');
+      expect(mapper.toEntity(buildItem())).not.toHaveProperty('customMessage');
+    });
+
+    it.each([[''], [123]])(
+      'CustomMessage が %p の場合は InvalidEntityDataError をスローする',
+      (value) => {
+        expect(() => mapper.toEntity(buildItem({ CustomMessage: value }))).toThrow(/CustomMessage/);
+      }
+    );
 
     it('TTL (エポック秒) を expiresAt (ミリ秒) に戻す', () => {
       expect(mapper.toEntity(buildItem({ TTL: 1704067200 })).expiresAt).toBe(1704067200000);
@@ -576,10 +607,20 @@ describe('AlertMapper', () => {
       expect(() => mapper.toTemporaryCandidate(candidateItem)).not.toThrow();
     });
 
-    it('Temporary !== true の場合、temporary は false で返る', () => {
-      const candidate = mapper.toTemporaryCandidate({ ...candidateItem, Temporary: false });
+    it('Temporary が false または未設定の場合、temporary は false で返る', () => {
+      const item: Record<string, unknown> = { ...candidateItem };
+      delete item.Temporary;
 
-      expect(candidate.temporary).toBe(false);
+      expect(mapper.toTemporaryCandidate({ ...candidateItem, Temporary: false }).temporary).toBe(
+        false
+      );
+      expect(mapper.toTemporaryCandidate(item).temporary).toBe(false);
+    });
+
+    it('Temporary が真偽値でない場合は InvalidEntityDataError を投げる', () => {
+      expect(() => mapper.toTemporaryCandidate({ ...candidateItem, Temporary: 'true' })).toThrow(
+        /Temporary/
+      );
     });
 
     it('AlertID 欠損時に InvalidEntityDataError を投げる', () => {

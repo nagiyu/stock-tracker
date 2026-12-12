@@ -7,8 +7,10 @@
 import {
   immutablePatchValue,
   optionalPatchValue,
+  readOptionalField,
   readTimestamp,
   requiredPatchValue,
+  validateEnumField,
   validateStringField,
   type DynamoDBAttributes,
   type DynamoDBKey,
@@ -16,12 +18,7 @@ import {
   type EntityPatch,
 } from '@nagiyu/aws';
 import type { ExchangeEntity, ExchangeKey } from '../entities/exchange.entity.js';
-import {
-  PRICE_SOURCES,
-  DEFAULT_PRICE_SOURCE,
-  EXCHANGE_MARKETS,
-} from '../entities/exchange.entity.js';
-import type { PriceSource, ExchangeMarket } from '../entities/exchange.entity.js';
+import { PRICE_SOURCES, EXCHANGE_MARKETS } from '../entities/exchange.entity.js';
 
 /**
  * 全取引所を ExchangeTickerIndex(GSI3) から一括取得するための固定パーティションキー。
@@ -128,6 +125,7 @@ export class ExchangeMapper implements EntityMapper<ExchangeEntity, ExchangeKey>
    *
    * @param item - DynamoDB Item
    * @returns Exchange Entity
+   * @throws InvalidEntityDataError 必須の属性が無いとき、または属性の値が不正なとき
    */
   public toEntity(item: DynamoDBAttributes): ExchangeEntity {
     return {
@@ -137,41 +135,12 @@ export class ExchangeMapper implements EntityMapper<ExchangeEntity, ExchangeKey>
       timezone: validateStringField(item.Timezone, 'Timezone'),
       start: validateStringField(item.Start, 'Start'),
       end: validateStringField(item.End, 'End'),
-      priceSource: this.resolvePriceSource(item.PriceSource),
-      market: this.resolveMarket(item.Market),
+      priceSource: validateEnumField(item.PriceSource, 'PriceSource', PRICE_SOURCES),
+      market: readOptionalField(item, 'Market', (value, name) =>
+        validateEnumField(value, name, EXCHANGE_MARKETS)
+      ),
       createdAt: readTimestamp(item, 'CreatedAt'),
       updatedAt: readTimestamp(item, 'UpdatedAt'),
     };
-  }
-
-  /**
-   * DynamoDB Item から PriceSource を解決する
-   *
-   * 後方互換性のため、属性が存在しない場合や無効な値の場合は DEFAULT_PRICE_SOURCE を返す。
-   *
-   * @param value - DynamoDB から取得した生の値
-   * @returns 有効な PriceSource（フォールバック: 'tradingview'）
-   */
-  private resolvePriceSource(value: unknown): PriceSource {
-    if (typeof value === 'string' && (PRICE_SOURCES as readonly string[]).includes(value)) {
-      return value as PriceSource;
-    }
-    return DEFAULT_PRICE_SOURCE;
-  }
-
-  /**
-   * DynamoDB Item から Market を解決する
-   *
-   * Market はデフォルト値を持たない。属性が存在しない場合や無効な値の
-   * 場合は undefined（未設定）を返す。
-   *
-   * @param value - DynamoDB から取得した生の値
-   * @returns 有効な Market、または未設定を表す undefined
-   */
-  private resolveMarket(value: unknown): ExchangeMarket | undefined {
-    if (typeof value === 'string' && (EXCHANGE_MARKETS as readonly string[]).includes(value)) {
-      return value as ExchangeMarket;
-    }
-    return undefined;
   }
 }

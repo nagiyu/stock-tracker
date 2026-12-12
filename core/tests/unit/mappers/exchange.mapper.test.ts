@@ -7,7 +7,6 @@
 import { REMOVE_ATTRIBUTE, InvalidEntityDataError } from '@nagiyu/aws';
 import { ExchangeMapper } from '../../../src/mappers/exchange.mapper.js';
 import type { ExchangeEntity } from '../../../src/entities/exchange.entity.js';
-import { DEFAULT_PRICE_SOURCE } from '../../../src/entities/exchange.entity.js';
 
 const TIMESTAMP = 1704067200000;
 
@@ -258,19 +257,20 @@ describe('ExchangeMapper', () => {
       );
     });
 
-    it('PriceSource 属性が存在しない既存レコードは DEFAULT_PRICE_SOURCE にフォールバックする', () => {
+    it('PriceSource 属性が存在しない場合は InvalidEntityDataError をスローする', () => {
       const item = buildItem();
       delete item.PriceSource;
 
-      const entity = mapper.toEntity(item);
-
-      expect(entity.priceSource).toBe(DEFAULT_PRICE_SOURCE);
-      expect(entity.priceSource).toBe('tradingview');
+      expect(() => mapper.toEntity(item)).toThrow(InvalidEntityDataError);
+      expect(() => mapper.toEntity(item)).toThrow(/PriceSource/);
     });
 
-    it('PriceSource が無効な値の場合は DEFAULT_PRICE_SOURCE にフォールバックする', () => {
-      expect(mapper.toEntity(buildItem({ PriceSource: 'invalid-source' })).priceSource).toBe(
-        DEFAULT_PRICE_SOURCE
+    it('PriceSource が無効な値の場合は InvalidEntityDataError をスローする', () => {
+      expect(() => mapper.toEntity(buildItem({ PriceSource: 'invalid-source' }))).toThrow(
+        InvalidEntityDataError
+      );
+      expect(() => mapper.toEntity(buildItem({ PriceSource: 'invalid-source' }))).toThrow(
+        /PriceSource/
       );
     });
 
@@ -286,8 +286,11 @@ describe('ExchangeMapper', () => {
       expect(mapper.toEntity(buildItem({ Market: market })).market).toBe(market);
     });
 
-    it('Market が無効な値の場合は undefined（未設定）にフォールバックする', () => {
-      expect(mapper.toEntity(buildItem({ Market: 'invalid-market' })).market).toBeUndefined();
+    it('Market が無効な値の場合は InvalidEntityDataError をスローする', () => {
+      expect(() => mapper.toEntity(buildItem({ Market: 'invalid-market' }))).toThrow(
+        InvalidEntityDataError
+      );
+      expect(() => mapper.toEntity(buildItem({ Market: 'invalid-market' }))).toThrow(/Market/);
     });
   });
 
