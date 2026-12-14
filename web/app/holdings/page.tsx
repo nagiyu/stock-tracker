@@ -158,9 +158,16 @@ export default function HoldingsPage() {
   // 保有株式一覧を取得
   useEffect(() => {
     fetchHoldings();
-    fetchAlerts();
     fetchExchanges();
   }, []);
+
+  // アラートの列と売りアラートの操作は canWrite のときだけ出すので、そのときだけ取得する。
+  // session は読み込みのあとに届くため、canWrite が true になった時点で取得する
+  useEffect(() => {
+    if (canWrite) {
+      fetchAlerts();
+    }
+  }, [canWrite]);
 
   // 取引所一覧を取得
   useEffect(() => {

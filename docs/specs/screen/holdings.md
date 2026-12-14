@@ -5,7 +5,7 @@ sources:
   - web/components/HoldingDeleteDialog.tsx
   - web/lib/fetch-all-pages.ts
   - web/lib/holding-currency.ts
-sources_hash: b5890911f61e428d84661a6d54ca41b81133280ce7f7ff39059e5d33c6bc5116
+sources_hash: 3e05d561af5df9ed159aa84e01bd9dfa38f1cf08d2f0f7d7f72f6a18cc0a989b
 ---
 
 # 保有株式画面
@@ -48,6 +48,7 @@ sources_hash: b5890911f61e428d84661a6d54ca41b81133280ce7f7ff39059e5d33c6bc5116
 | 売りアラートを設定する | 売りのアラート設定ダイアログを開く。目標価格の初期値は平均取得価格の 1.2 倍、割合入力の基準は平均取得価格。登録は[アラート API](../api/alerts.md) |
 
 - 保有株式の一覧と、売りアラートの有無・削除前の売りアラートに使うアラートの一覧は、API の続きがなくなるまで 1 回 100 件ずつ取り、全件を対象にする。同じ続きの位置が続けて返ったときは、取得を打ち切って失敗として扱う
+- 売りアラートの有無を決めるアラートの一覧は、アラートの列を出すとき (`stocks:write-own` を持つとき) だけ取る
 - 売りアラートの有無を決めるアラートの取得に失敗したときは、エラーを出さずに全銘柄を「売りアラート」のボタンにする
 
 ## 画面の見た目
