@@ -11,7 +11,7 @@ sources:
   - web/lib/chart-overlay-lines.ts
   - web/lib/constants.ts
   - web/types/stock.ts
-sources_hash: deda6c6b3b421773365dd96304c0d4bd9c24cc995e46e78af56c26d02a3d86e8
+sources_hash: 4368f768653c543d112c9879ad7f62d825e99566521fcaeb0472de72679f060c
 ---
 
 # トップ画面 (チャート)
