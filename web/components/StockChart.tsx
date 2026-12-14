@@ -11,7 +11,12 @@ import type { AlertLine } from '../types/alert';
 import { buildChartMarkLines } from '../lib/chart-overlay-lines';
 import { AUTO_REFRESH_INTERVAL_MS } from '../lib/constants';
 import { computePriceAxisRange } from '../lib/chart-price-range';
-import { AXIS_LABEL_FONT_SIZE, AXIS_LABEL_ROTATE, CHART_GRIDS } from '../lib/chart-layout';
+import {
+  AXIS_LABEL_FONT_SIZE,
+  AXIS_LABEL_ROTATE,
+  CHART_GRIDS,
+  MARK_LINE_LABEL_FONT_SIZE,
+} from '../lib/chart-layout';
 
 /**
  * チャートデータポイント型定義
@@ -281,7 +286,7 @@ export default function StockChart({
               },
               label: {
                 show: true,
-                fontSize: 10,
+                fontSize: MARK_LINE_LABEL_FONT_SIZE,
                 formatter: '{b}',
               },
               data: markLineData,
