@@ -10,9 +10,11 @@ sources:
   - web/lib/home-query.ts
   - web/lib/chart-overlay-lines.ts
   - web/lib/chart-price-range.ts
+  - web/lib/chart-layout.ts
+  - web/lib/number-format.ts
   - web/lib/constants.ts
   - web/types/stock.ts
-sources_hash: ef4b05c33048ea0f1b7e4ed846bd8ebf1ea987832f496b919acb53e4dfb4ee59
+sources_hash: cb68e488e876744c8d76325ecc6da01e764bf06d74872fabc1141d0b1f9e9b19
 ---
 
 # トップ画面 (チャート)
