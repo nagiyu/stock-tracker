@@ -5,11 +5,21 @@ import type { EChartsOption } from 'echarts';
 import StockChart from '../../../components/StockChart';
 
 let capturedOption: EChartsOption | null = null;
+let capturedProps: { notMerge?: boolean; replaceMerge?: string[] } = {};
 
 jest.mock('echarts-for-react', () => ({
   __esModule: true,
-  default: ({ option }: { option: EChartsOption }) => {
+  default: ({
+    option,
+    notMerge,
+    replaceMerge,
+  }: {
+    option: EChartsOption;
+    notMerge?: boolean;
+    replaceMerge?: string[];
+  }) => {
     capturedOption = option;
+    capturedProps = { notMerge, replaceMerge };
     return React.createElement('div', { 'data-testid': 'mock-echarts' });
   },
 }));
@@ -80,5 +90,14 @@ describe('StockChart の ECharts オプション', () => {
     const extent = { min: 100, max: 200 };
     expect(option.yAxis[0].min?.(extent)).toBe(90);
     expect(option.yAxis[0].max?.(extent)).toBe(210);
+  });
+
+  it('描き直しで拡大の範囲を戻さないよう、dataZoom に範囲を書かず、series だけを置き換える', async () => {
+    const option = (await renderChart()) as unknown as { dataZoom: Record<string, unknown>[] };
+
+    expect(option.dataZoom[0]).not.toHaveProperty('start');
+    expect(option.dataZoom[0]).not.toHaveProperty('end');
+    expect(capturedProps.notMerge).toBe(false);
+    expect(capturedProps.replaceMerge).toEqual(['series']);
   });
 });
