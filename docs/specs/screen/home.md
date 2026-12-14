@@ -9,9 +9,12 @@ sources:
   - web/components/TickerAlertListCard.tsx
   - web/lib/home-query.ts
   - web/lib/chart-overlay-lines.ts
+  - web/lib/chart-price-range.ts
+  - web/lib/chart-layout.ts
+  - web/lib/number-format.ts
   - web/lib/constants.ts
   - web/types/stock.ts
-sources_hash: 4368f768653c543d112c9879ad7f62d825e99566521fcaeb0472de72679f060c
+sources_hash: 1f5903bc85eab640adc32d596edd4a60cef70dcbcc2a1598dfef0cabc5d6d362
 ---
 
 # トップ画面 (チャート)
