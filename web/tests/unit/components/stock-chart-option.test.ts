@@ -6,11 +6,21 @@ import StockChart from '../../../components/StockChart';
 import { PRICE_AXIS_SPLIT_NUMBER } from '../../../lib/chart-price-range';
 
 let capturedOption: EChartsOption | null = null;
+let capturedProps: { notMerge?: boolean; replaceMerge?: string[] } = {};
 
 jest.mock('echarts-for-react', () => ({
   __esModule: true,
-  default: ({ option }: { option: EChartsOption }) => {
+  default: ({
+    option,
+    notMerge,
+    replaceMerge,
+  }: {
+    option: EChartsOption;
+    notMerge?: boolean;
+    replaceMerge?: string[];
+  }) => {
     capturedOption = option;
+    capturedProps = { notMerge, replaceMerge };
     return React.createElement('div', { 'data-testid': 'mock-echarts' });
   },
 }));
@@ -90,6 +100,15 @@ describe('StockChart の ECharts オプション', () => {
     const option = await renderChart();
 
     expect(option.yAxis[0].splitNumber).toBe(PRICE_AXIS_SPLIT_NUMBER);
+  });
+
+  it('描き直しで拡大の範囲を戻さないよう、dataZoom に範囲を書かず、series だけを置き換える', async () => {
+    const option = (await renderChart()) as unknown as { dataZoom: Record<string, unknown>[] };
+
+    expect(option.dataZoom[0]).not.toHaveProperty('start');
+    expect(option.dataZoom[0]).not.toHaveProperty('end');
+    expect(capturedProps.notMerge).toBe(false);
+    expect(capturedProps.replaceMerge).toEqual(['series']);
   });
 
   it('日足では、日付のラベルとツールチップに時刻を付けない', async () => {
