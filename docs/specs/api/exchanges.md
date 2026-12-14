@@ -4,7 +4,7 @@ sources:
   - web/app/api/exchanges/[id]/route.ts
   - web/lib/request-guards.ts
   - core/src/validation/index.ts
-sources_hash: 8e889016516b1ad5059fb5a983c8eeea43b907787f8eaaa5ad858dae8181e58e
+sources_hash: ec57469120391a6343fe6298f9da8fde1cc4af228c0a3764a1d7a34fd4485082
 ---
 
 # 取引所 API

@@ -5,7 +5,7 @@ sources:
   - web/app/api/holdings/tickers/[tickerId]/route.ts
   - core/src/validation/index.ts
   - core/src/validation/presets.ts
-sources_hash: 057249b504933db38d9419354837d73eb801facd550f3f3ffd1d7fbf2b85acb5
+sources_hash: 3388c0d672edb74a6cca7324bc51c810a5a8414c1624d56fc14adb9cc80d6362
 ---
 
 # 保有株式 API
