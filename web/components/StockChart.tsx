@@ -10,7 +10,7 @@ import { formatJstDateTime } from '@nagiyu/common';
 import type { AlertLine } from '../types/alert';
 import { buildChartMarkLines } from '../lib/chart-overlay-lines';
 import { AUTO_REFRESH_INTERVAL_MS } from '../lib/constants';
-import { computePriceAxisRange } from '../lib/chart-price-range';
+import { computePriceAxisRange, PRICE_AXIS_SPLIT_NUMBER } from '../lib/chart-price-range';
 import { AXIS_LABEL_FONT_SIZE, AXIS_LABEL_ROTATE, CHART_GRIDS } from '../lib/chart-layout';
 
 /**
@@ -231,6 +231,8 @@ export default function StockChart({
         {
           scale: true,
           gridIndex: 0,
+          // 端の丸めは、この分割数から ECharts が選ぶ目盛りの間隔にそろえている
+          splitNumber: PRICE_AXIS_SPLIT_NUMBER,
           // markLine の価格が範囲外だと線が描かれないので、線の価格も範囲に含める
           min: (extent: { min: number; max: number }) =>
             computePriceAxisRange(extent, markLinePrices).min,
