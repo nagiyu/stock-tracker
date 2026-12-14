@@ -34,7 +34,7 @@ sources_hash: 663dc72c120d3bbfb59e470c0c9af0b20609767d9541248676769826c1c5dd71
 | `exchangeId` | 任意。指定するならティッカーの取引所と同じ |
 | `mode` | 必須。`Buy` か `Sell` |
 | `frequency` | 必須。`MINUTE_LEVEL` (1 分間隔) か `HOURLY_LEVEL` (1 時間間隔) |
-| `conditions` | 必須。1 件か 2 件。1 件は `field` が `price`、`operator` が `gte` か `lte`、`value` が 0.01〜1,000,000 |
+| `conditions` | 必須。1 件か 2 件。1 件は `field` が `price`、`operator` が `gte` か `lte`、`value` が 0.01〜1,000,000 で小数 2 桁まで |
 | `logicalOperator` | 条件が 2 件なら必須 (`AND` か `OR`)。1 件なら付けられない |
 | `enabled` | 任意。省略すると有効 |
 | `temporary` | 任意。`true` で[一時通知](../term/temporary-alert.md) |
