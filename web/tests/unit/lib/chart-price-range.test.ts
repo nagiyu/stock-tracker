@@ -71,15 +71,15 @@ describe('computePriceAxisRange', () => {
     expect(computePriceAxisRange({ min: 100, max: 100 }, [])).toEqual({ min: 99, max: 101 });
   });
 
-  it('価格が 0 でデータ幅も 0 のときは、固定の余白を上に足し、0 を下回らない', () => {
-    expect(computePriceAxisRange({ min: 0, max: 0 }, [])).toEqual({ min: 0, max: 1 });
+  it('価格が 0 でデータ幅も 0 のときは、固定の余白を足す', () => {
+    expect(computePriceAxisRange({ min: 0, max: 0 }, [])).toEqual({ min: -1, max: 1 });
   });
 
-  it('価格が 0 以上なら、遠い線の余白で軸が負にならない', () => {
-    expect(computePriceAxisRange({ min: 3000, max: 3400 }, [100000]).min).toBe(0);
+  it('下端が 0 以上なら、目盛りをそろえるために足す区間で軸を負にしない', () => {
+    expect(computePriceAxisRange({ min: 0.5, max: 8 }, [])).toEqual({ min: 0, max: 10 });
   });
 
-  it('負の価格を含むときは、余白で 0 を下回ってよい', () => {
+  it('下端が負なら、目盛りをそろえるために足す区間を上下に分ける', () => {
     expect(computePriceAxisRange({ min: -10, max: 10 }, [])).toEqual({ min: -15, max: 15 });
   });
 

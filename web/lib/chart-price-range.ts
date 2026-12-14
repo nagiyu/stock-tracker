@@ -64,8 +64,7 @@ export function computePriceAxisRange(dataExtent: PriceExtent, linePrices: numbe
       ? span * PRICE_AXIS_PADDING_RATIO
       : Math.abs(max) * FLAT_RANGE_PADDING_RATIO || FALLBACK_PADDING;
 
-  // 価格が 0 以上なら、余白で軸が負にならないよう 0 で止める
-  const paddedMin = min >= 0 ? Math.max(min - padding, 0) : min - padding;
+  const paddedMin = min - padding;
   const paddedMax = max + padding;
 
   // 区間の数を最小に丸めただけでは、丸めた幅から ECharts が別の間隔を選び、
@@ -80,7 +79,7 @@ export function computePriceAxisRange(dataExtent: PriceExtent, linePrices: numbe
       const upperIndex = Math.ceil(removeFloatError(paddedMax / interval));
       const minSegments = upperIndex - lowerIndex;
       for (let segments = minSegments; segments <= MAX_SEGMENTS; segments++) {
-        // 足す区間は上下に分ける。価格が 0 以上なら、軸が負にならないよう、下に足す分を上へ回す
+        // 足す区間は上下に分ける。下端が 0 以上なら、足す区間で負にならないよう、下に足す分を上へ回す
         const extra = segments - minSegments;
         let extraBelow = Math.floor(extra / 2);
         if (paddedMin >= 0) {
