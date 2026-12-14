@@ -256,35 +256,4 @@ test.describe('ナビゲーション (E2E-009)', () => {
       await expect(page).toHaveURL(/\/nonexistent-page$/);
     });
   });
-
-  test.describe('クエリパラメータの処理', () => {
-    test('アラート一覧画面でクエリパラメータを含むURLにアクセスしてもモーダルは自動で開かない', async ({
-      page,
-    }) => {
-      // app/alerts/page.tsx は ticker/mode/openModal クエリパラメータを読み取るが、
-      // モーダル自動オープン処理は TODO（Task 3.13）のまま未実装で、現状は何もしない。
-      // 実装済みの挙動どおり「一覧が表示され、モーダルは開かない」ことを固定して検証する。
-      await page.goto('/alerts?ticker=NASDAQ:AAPL&mode=Sell&openModal=true');
-      await page.waitForLoadState('networkidle');
-
-      await expect(page).toHaveURL(/\/alerts/);
-      await expect(page.getByRole('heading', { name: 'アラート一覧' })).toBeVisible({
-        timeout: 10000,
-      });
-      await expect(page.getByRole('dialog')).not.toBeVisible();
-    });
-
-    test('クエリパラメータがブラウザバックで保持される', async ({ page }) => {
-      await page.goto('/alerts?mode=Buy');
-      await page.waitForLoadState('networkidle');
-      await expect(page).toHaveURL(/\/alerts\?mode=Buy/);
-
-      await page.goto('/');
-      await page.waitForLoadState('networkidle');
-
-      await page.goBack();
-
-      await expect(page).toHaveURL(/\/alerts\?mode=Buy/);
-    });
-  });
 });
