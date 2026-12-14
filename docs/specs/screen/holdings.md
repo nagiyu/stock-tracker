@@ -5,7 +5,8 @@ sources:
   - web/components/HoldingDeleteDialog.tsx
   - web/lib/fetch-all-pages.ts
   - web/lib/holding-currency.ts
-sources_hash: d5ee82db64b2df7547936aecece04242a07e090b83f63892f898e1b9eb6bff22
+  - web/lib/number-format.ts
+sources_hash: 11eaa3269b107d26f79cd20aef75691788eb034b0b38dd53b0a06029be23a151
 ---
 
 # 保有株式画面
