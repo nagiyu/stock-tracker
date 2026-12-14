@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Container,
   Box,
@@ -20,7 +20,7 @@ import {
   Delete as DeleteIcon,
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { hasUserPermission } from '@nagiyu/common';
 import AlertSettingsModal from '../../components/AlertSettingsModal';
@@ -66,13 +66,11 @@ const MODE_LABELS: Record<string, string> = {
   Sell: '売り',
 };
 
-// メインコンテンツコンポーネント（useSearchParams を使用）
-function AlertsPageContent() {
+export default function AlertsPage() {
   const { data: session } = useSession();
   // 権限が確認できたときだけ操作を出す。読み込み中は session が無く false になる
   const canWrite = hasUserPermission(session?.user, 'stocks:write-own');
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   // データ状態
   const [alerts, setAlerts] = useState<AlertResponse[]>([]);
@@ -106,20 +104,6 @@ function AlertsPageContent() {
     fetchAlerts();
     fetchExchanges();
   }, []);
-
-  // クエリパラメータによる自動モーダル表示
-  // Note: Task 3.13でアラート設定モーダルを実装予定
-  useEffect(() => {
-    const ticker = searchParams.get('ticker');
-    const mode = searchParams.get('mode');
-    const openModal = searchParams.get('openModal');
-
-    // アラート設定モーダルは Task 3.13 で実装予定
-    // 現時点では何もしない（クエリパラメータは保持される）
-    if (ticker && mode && openModal === 'true') {
-      // TODO: Task 3.13 - アラート設定モーダルを開く処理を実装
-    }
-  }, [searchParams]);
 
   // アラート一覧を取得
   const fetchAlerts = async () => {
@@ -501,20 +485,5 @@ function AlertsPageContent() {
         onConfirm={handleDelete}
       />
     </Container>
-  );
-}
-
-// ページコンポーネント（Suspense でラップ）
-export default function AlertsPage() {
-  return (
-    <Suspense
-      fallback={
-        <Container maxWidth="xl" sx={{ py: 3 }}>
-          <LoadingState />
-        </Container>
-      }
-    >
-      <AlertsPageContent />
-    </Suspense>
   );
 }
