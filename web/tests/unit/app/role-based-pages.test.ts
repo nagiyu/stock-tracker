@@ -92,6 +92,7 @@ describe('保有株式管理画面', () => {
     expect(screen.queryByRole('button', { name: /売りアラート|アラート設定済/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /編集/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /削除/ })).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/alerts'))).toBe(false);
   });
 
   it('stock-user には操作を出す', async () => {
@@ -102,14 +103,27 @@ describe('保有株式管理画面', () => {
     expect(screen.getByRole('button', { name: /新規登録/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /編集/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /削除/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /アラート設定済/ })).toBeTruthy();
   });
 
-  it('セッション読み込み中は操作を出さない', async () => {
+  it('セッション読み込み中は操作を出さず、アラート一覧も取得しない', async () => {
     mockUseSession.mockReturnValue(LOADING_SESSION);
     render(React.createElement(HoldingsPage));
 
     expect(await screen.findByText('NVDA')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /新規登録/ })).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/alerts'))).toBe(false);
+  });
+
+  it('セッションが届いて書き込みの権限が分かったら、アラート一覧を取得する', async () => {
+    mockUseSession.mockReturnValue(LOADING_SESSION);
+    const { rerender } = render(React.createElement(HoldingsPage));
+    expect(await screen.findByText('NVDA')).toBeTruthy();
+
+    mockUseSession.mockReturnValue(sessionWithRoles(['stock-user']));
+    rerender(React.createElement(HoldingsPage));
+
+    expect(await screen.findByRole('button', { name: /アラート設定済/ })).toBeTruthy();
   });
 });
 
