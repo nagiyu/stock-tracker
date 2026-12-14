@@ -35,6 +35,7 @@ import HoldingFormDialog from '../../components/HoldingFormDialog';
 import type { AlertResponse } from '../../types/alert';
 import { resolveInitialCurrency } from '../../lib/holding-currency';
 import { fetchAllPages } from '../../lib/fetch-all-pages';
+import { calculateTargetPriceFromPercentage } from '../../lib/percentage-helper';
 import type { ExchangeMarket } from '@nagiyu/stock-tracker-core';
 
 // エラーメッセージ定数
@@ -839,7 +840,7 @@ export default function HoldingsPage() {
           exchangeId={selectedHolding.exchangeId}
           mode="create"
           tradeMode="Sell"
-          defaultTargetPrice={selectedHolding.averagePrice * 1.2}
+          defaultTargetPrice={calculateTargetPriceFromPercentage(selectedHolding.averagePrice, 20)}
           basePrice={selectedHolding.averagePrice}
         />
       )}
