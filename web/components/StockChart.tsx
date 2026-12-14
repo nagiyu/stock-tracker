@@ -85,6 +85,8 @@ export default function StockChart({
   const [error, setError] = useState<string>('');
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const chartRef = useRef<ReactECharts>(null);
+  // 表示中のデータがどの銘柄・時間枠・本数のものか。同じものの読み直しを見分ける
+  const loadedChartKeyRef = useRef<string | null>(null);
 
   // チャートデータの取得
   useEffect(() => {
@@ -92,9 +94,18 @@ export default function StockChart({
       return;
     }
 
+    const chartKey = `${tickerId}|${timeframe}|${count}`;
+    // 依存が変わったあとに届いた古い応答で、表示を上書きしない
+    let active = true;
+
     const fetchChartData = async () => {
-      setLoading(true);
-      setError('');
+      // 同じチャートの読み直し (自動更新) では読み込み中の表示に切り替えない。
+      // 切り替えるとチャートが作り直され、拡大とツールチップが消える
+      const isNewChart = loadedChartKeyRef.current !== chartKey;
+      if (isNewChart) {
+        setLoading(true);
+        setError('');
+      }
 
       try {
         // Note: tickerId contains a colon (e.g., "NSDQ:NVDA"), but we don't use encodeURIComponent here
@@ -116,19 +127,33 @@ export default function StockChart({
           throw new Error(ERROR_MESSAGES.NO_DATA);
         }
 
+        if (!active) {
+          return;
+        }
+        if (isNewChart) {
+          loadedChartKeyRef.current = chartKey;
+        }
+        setError('');
         setChartData(data);
       } catch (err) {
+        if (!active) {
+          return;
+        }
         console.error('Error fetching chart data:', err);
         setError(err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_ERROR);
       } finally {
-        setLoading(false);
+        if (active && isNewChart) {
+          setLoading(false);
+        }
       }
     };
 
     void fetchChartData();
 
     if (!autoRefresh) {
-      return;
+      return () => {
+        active = false;
+      };
     }
 
     const intervalId = window.setInterval(() => {
@@ -136,6 +161,7 @@ export default function StockChart({
     }, AUTO_REFRESH_INTERVAL_MS);
 
     return () => {
+      active = false;
       window.clearInterval(intervalId);
     };
   }, [tickerId, timeframe, count, autoRefresh]);
@@ -262,8 +288,9 @@ export default function StockChart({
         {
           type: 'inside',
           xAxisIndex: [0, 1],
-          start: 0,
-          end: 100,
+          // start / end を書くと、描き直しのたびに利用者が拡大した範囲が全体に戻る。
+          // 書かなければ、初めて描くときは全体になり、以後は ECharts が持つ範囲を保つ。
+          // 銘柄・時間枠・本数を変えたときは読み込み中の表示を挟み、チャートが作り直されて全体に戻る
         },
       ],
       series: [
@@ -378,7 +405,10 @@ export default function StockChart({
           renderer: 'canvas',
           locale: 'JP',
         }}
-        notMerge={true}
+        // option を丸ごと置き換えると、拡大の範囲とツールチップが消える。
+        // series だけを置き換え、消えた線 (markLine) が残らないようにする
+        notMerge={false}
+        replaceMerge={['series']}
         lazyUpdate={true}
       />
     </Box>
