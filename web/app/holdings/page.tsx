@@ -35,6 +35,7 @@ import HoldingFormDialog from '../../components/HoldingFormDialog';
 import type { AlertResponse } from '../../types/alert';
 import { resolveInitialCurrency } from '../../lib/holding-currency';
 import { fetchAllPages } from '../../lib/fetch-all-pages';
+import { useAutoClearMessage } from '../../lib/use-auto-clear-message';
 import { formatQuantity } from '../../lib/number-format';
 import type { ExchangeMarket } from '@nagiyu/stock-tracker-core';
 
@@ -139,7 +140,11 @@ export default function HoldingsPage() {
   const [tickersError, setTickersError] = useState<string>('');
 
   // 成功メッセージ
-  const [successMessage, setSuccessMessage] = useState<string>('');
+  const {
+    message: successMessage,
+    showMessage: showSuccessMessage,
+    clearMessage: clearSuccessMessage,
+  } = useAutoClearMessage();
 
   // モーダル状態
   const [createModalOpen, setCreateModalOpen] = useState<boolean>(false);
@@ -410,14 +415,9 @@ export default function HoldingsPage() {
         throw new Error(errorData.message || ERROR_MESSAGES.CREATE_HOLDING_ERROR);
       }
 
-      setSuccessMessage(SUCCESS_MESSAGES.CREATE_SUCCESS);
+      showSuccessMessage(SUCCESS_MESSAGES.CREATE_SUCCESS);
       handleCloseCreateModal();
       await fetchHoldings();
-
-      // 成功メッセージを3秒後に消す
-      setTimeout(() => {
-        setSuccessMessage('');
-      }, 3000);
     } catch (err) {
       console.error('Error creating holding:', err);
       setError(err instanceof Error ? err.message : ERROR_MESSAGES.CREATE_HOLDING_ERROR);
@@ -455,14 +455,9 @@ export default function HoldingsPage() {
         throw new Error(errorData.message || ERROR_MESSAGES.UPDATE_HOLDING_ERROR);
       }
 
-      setSuccessMessage(SUCCESS_MESSAGES.UPDATE_SUCCESS);
+      showSuccessMessage(SUCCESS_MESSAGES.UPDATE_SUCCESS);
       handleCloseEditModal();
       await fetchHoldings();
-
-      // 成功メッセージを3秒後に消す
-      setTimeout(() => {
-        setSuccessMessage('');
-      }, 3000);
     } catch (err) {
       console.error('Error updating holding:', err);
       setError(err instanceof Error ? err.message : ERROR_MESSAGES.UPDATE_HOLDING_ERROR);
@@ -510,18 +505,11 @@ export default function HoldingsPage() {
       if (sellAlertDeleteFailed) {
         setError(ERROR_MESSAGES.DELETE_SELL_ALERT_PARTIAL_ERROR);
       } else {
-        setSuccessMessage(SUCCESS_MESSAGES.DELETE_SUCCESS);
+        showSuccessMessage(SUCCESS_MESSAGES.DELETE_SUCCESS);
       }
       handleCloseDeleteDialog();
       await fetchHoldings();
       await fetchAlerts();
-
-      // 成功メッセージを3秒後に消す
-      if (!sellAlertDeleteFailed) {
-        setTimeout(() => {
-          setSuccessMessage('');
-        }, 3000);
-      }
     } catch (err) {
       console.error('Error deleting holding:', err);
       setError(err instanceof Error ? err.message : ERROR_MESSAGES.DELETE_HOLDING_ERROR);
@@ -544,14 +532,9 @@ export default function HoldingsPage() {
 
   // アラート設定成功時の処理
   const handleAlertSuccess = async () => {
-    setSuccessMessage('アラートを設定しました');
+    showSuccessMessage('アラートを設定しました');
     // アラート一覧を再取得
     await fetchAlerts();
-
-    // 成功メッセージを3秒後に消す
-    setTimeout(() => {
-      setSuccessMessage('');
-    }, 3000);
   };
 
   return (
@@ -564,7 +547,7 @@ export default function HoldingsPage() {
         <Alert
           severity="success"
           sx={{ mb: 2 }}
-          onClose={() => setSuccessMessage('')}
+          onClose={clearSuccessMessage}
           role="status"
           aria-live="polite"
         >

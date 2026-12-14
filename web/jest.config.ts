@@ -24,6 +24,7 @@ const config: Config = {
     'lib/percentage-helper.ts',
     'lib/home-query.ts',
     'lib/fetch-all-pages.ts',
+    'lib/use-auto-clear-message.ts',
     'lib/holding-currency.ts',
     'lib/number-format.ts',
     'lib/chart-price-range.ts',

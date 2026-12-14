@@ -28,6 +28,7 @@ import AlertDeleteConfirmDialog from '../../components/AlertDeleteConfirmDialog'
 import type { AlertResponse } from '../../types/alert';
 import { filterAlerts } from '../../lib/alert-filter';
 import { fetchAllPages } from '../../lib/fetch-all-pages';
+import { useAutoClearMessage } from '../../lib/use-auto-clear-message';
 
 // エラーメッセージ定数
 const ERROR_MESSAGES = {
@@ -87,7 +88,11 @@ function AlertsPageContent() {
   const [error, setError] = useState<string>('');
 
   // 成功メッセージ
-  const [successMessage, setSuccessMessage] = useState<string>('');
+  const {
+    message: successMessage,
+    showMessage: showSuccessMessage,
+    clearMessage: clearSuccessMessage,
+  } = useAutoClearMessage();
 
   // モーダル状態
   const [editModalOpen, setEditModalOpen] = useState<boolean>(false);
@@ -188,13 +193,9 @@ function AlertsPageContent() {
   };
 
   const handleEditSuccess = async () => {
-    setSuccessMessage(SUCCESS_MESSAGES.UPDATE_SUCCESS);
+    showSuccessMessage(SUCCESS_MESSAGES.UPDATE_SUCCESS);
     handleCloseEditModal();
     await fetchAlerts();
-
-    setTimeout(() => {
-      setSuccessMessage('');
-    }, 3000);
   };
 
   // アラートを削除
@@ -216,14 +217,9 @@ function AlertsPageContent() {
         throw new Error(errorData.message || ERROR_MESSAGES.DELETE_ALERT_ERROR);
       }
 
-      setSuccessMessage(SUCCESS_MESSAGES.DELETE_SUCCESS);
+      showSuccessMessage(SUCCESS_MESSAGES.DELETE_SUCCESS);
       handleCloseDeleteDialog();
       await fetchAlerts();
-
-      // 成功メッセージを3秒後に消す
-      setTimeout(() => {
-        setSuccessMessage('');
-      }, 3000);
     } catch (err) {
       console.error('Error deleting alert:', err);
       setError(err instanceof Error ? err.message : ERROR_MESSAGES.DELETE_ALERT_ERROR);
@@ -268,7 +264,7 @@ function AlertsPageContent() {
 
       {/* 成功メッセージ表示 */}
       {successMessage && (
-        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccessMessage('')}>
+        <Alert severity="success" sx={{ mb: 2 }} onClose={clearSuccessMessage}>
           {successMessage}
         </Alert>
       )}
