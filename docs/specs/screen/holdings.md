@@ -5,7 +5,7 @@ sources:
   - web/components/HoldingDeleteDialog.tsx
   - web/lib/fetch-all-pages.ts
   - web/lib/holding-currency.ts
-sources_hash: 904f3735ecb39461a004a4cdd78ea75fa4e3dc170765f262678a9ce1713c9c86
+sources_hash: 1afbb23a33fb0ac7dc01b378df40f48316297440b6c79113a0d753bace392de7
 ---
 
 # 保有株式画面
@@ -30,7 +30,7 @@ sources_hash: 904f3735ecb39461a004a4cdd78ea75fa4e3dc170765f262678a9ce1713c9c86
 
 - 登録では、取引所を選ぶとティッカーが絞られる。通貨は `USD` か `JPY` から選び、初期値は取引所の市場から決まる (日本は `JPY`、米国は `USD`、市場が未設定なら空)
 - 編集では、取引所、ティッカー、通貨は表示のみで、保有数と平均取得価格を変えられる
-- 入力は、保有数が 0.0001〜1,000,000,000、平均取得価格が 0.01〜1,000,000 の範囲でなければ登録できない
+- 入力は、保有数が 0.0001〜1,000,000,000 で小数 4 桁まで、平均取得価格が 0.01〜1,000,000 で小数 2 桁までの範囲でなければ登録できない
 
 ## 状態
 

@@ -35,6 +35,7 @@ import HoldingFormDialog from '../../components/HoldingFormDialog';
 import type { AlertResponse } from '../../types/alert';
 import { resolveInitialCurrency } from '../../lib/holding-currency';
 import { fetchAllPages } from '../../lib/fetch-all-pages';
+import { isValidPriceInput, isValidQuantityInput } from '../../lib/input-decimal-places';
 import { calculateTargetPriceFromPercentage } from '../../lib/percentage-helper';
 import type { ExchangeMarket } from '@nagiyu/stock-tracker-core';
 
@@ -50,8 +51,8 @@ const ERROR_MESSAGES = {
   DELETE_SELL_ALERT_ERROR: '売りアラートの削除に失敗しました',
   DELETE_SELL_ALERT_PARTIAL_ERROR:
     '保有株式は削除しましたが、一部の売りアラートの削除に失敗しました',
-  INVALID_QUANTITY: '保有数は0.0001以上、1,000,000,000以下で入力してください',
-  INVALID_AVERAGE_PRICE: '平均取得価格は0.01以上、1,000,000以下で入力してください',
+  INVALID_QUANTITY: '保有数は0.0001以上、1,000,000,000以下で、小数4桁までで入力してください',
+  INVALID_AVERAGE_PRICE: '平均取得価格は0.01以上、1,000,000以下で、小数2桁までで入力してください',
   REQUIRED_FIELD: 'この項目は必須です',
 } as const;
 
@@ -274,7 +275,7 @@ export default function HoldingsPage() {
       errors.quantity = ERROR_MESSAGES.REQUIRED_FIELD;
     } else {
       const quantity = parseFloat(formData.quantity);
-      if (isNaN(quantity) || quantity < 0.0001 || quantity > 1000000000) {
+      if (!isValidQuantityInput(quantity)) {
         errors.quantity = ERROR_MESSAGES.INVALID_QUANTITY;
       }
     }
@@ -282,7 +283,7 @@ export default function HoldingsPage() {
       errors.averagePrice = ERROR_MESSAGES.REQUIRED_FIELD;
     } else {
       const averagePrice = parseFloat(formData.averagePrice);
-      if (isNaN(averagePrice) || averagePrice < 0.01 || averagePrice > 1000000) {
+      if (!isValidPriceInput(averagePrice)) {
         errors.averagePrice = ERROR_MESSAGES.INVALID_AVERAGE_PRICE;
       }
     }
@@ -675,7 +676,9 @@ export default function HoldingsPage() {
                           {holding.name}
                         </Typography>
                       </TableCell>
-                      <TableCell align="right">{holding.quantity.toLocaleString()}</TableCell>
+                      <TableCell align="right">
+                        {holding.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })}
+                      </TableCell>
                       <TableCell align="right">
                         {holding.averagePrice.toLocaleString()} {holding.currency}
                       </TableCell>

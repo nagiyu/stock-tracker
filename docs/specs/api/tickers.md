@@ -3,7 +3,7 @@ sources:
   - web/app/api/tickers/route.ts
   - web/app/api/tickers/[id]/route.ts
   - core/src/validation/index.ts
-sources_hash: b9b430cbab21064d68a750714881971fe0c4393eefbf3275f52493bd0d5f5cd5
+sources_hash: 460c77e772e7c6489c8a3be9cf4709099f00c97fa8884f29222b634e1863ca55
 ---
 
 # ティッカー API
