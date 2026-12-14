@@ -26,6 +26,7 @@ const chartResponse = {
 };
 
 type AxisOption = {
+  data?: string[];
   axisLabel?: { show?: boolean; rotate?: number };
   min?: (extent: { min: number; max: number }) => number;
   max?: (extent: { min: number; max: number }) => number;
@@ -53,6 +54,7 @@ describe('StockChart の ECharts オプション', () => {
       xAxis: AxisOption[];
       yAxis: AxisOption[];
       grid: unknown[];
+      tooltip: { formatter: (params: unknown) => string };
     };
   };
 
@@ -88,5 +90,38 @@ describe('StockChart の ECharts オプション', () => {
     const option = await renderChart();
 
     expect(option.yAxis[0].splitNumber).toBe(PRICE_AXIS_SPLIT_NUMBER);
+  });
+
+  it('日足では、日付のラベルとツールチップに時刻を付けない', async () => {
+    // 日足の足は UTC 0 時 (JST 9 時) の時刻で届く
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ...chartResponse,
+        timeframe: 'D',
+        data: [
+          {
+            time: Date.UTC(2026, 11, 10),
+            open: 110,
+            high: 120,
+            low: 100,
+            close: 115,
+            volume: 2000,
+          },
+          { time: Date.UTC(2026, 11, 9), open: 100, high: 112, low: 95, close: 105, volume: 1000 },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    const option = await renderChart({ timeframe: 'D' });
+
+    expect(option.xAxis[1].data).toEqual(['2026/12/09', '2026/12/10']);
+    expect(option.tooltip.formatter([{ dataIndex: 1 }])).toContain('<strong>2026/12/10</strong>');
+  });
+
+  it('日足以外では、日付のラベルに時刻を付ける', async () => {
+    const option = await renderChart({ timeframe: '60' });
+
+    expect(option.xAxis[1].data).toEqual(['2023/11/15 07:13', '2023/11/15 08:13']);
   });
 });

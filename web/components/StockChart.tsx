@@ -6,7 +6,7 @@ import type { EChartsOption } from 'echarts';
 import { Box, Typography } from '@mui/material';
 import { DEFAULT_CHART_BAR_COUNT } from '@/types/stock';
 import { ErrorAlert, LoadingState } from '@nagiyu/ui';
-import { formatJstDateTime } from '@nagiyu/common';
+import { formatJstDate, formatJstDateTime } from '@nagiyu/common';
 import type { AlertLine } from '../types/alert';
 import { buildChartMarkLines } from '../lib/chart-overlay-lines';
 import { AUTO_REFRESH_INTERVAL_MS } from '../lib/constants';
@@ -146,7 +146,9 @@ export default function StockChart({
     const reversedData = chartData.data.slice().reverse();
 
     // データを日時、OHLC、出来高に分割
-    const dates = reversedData.map((item) => formatJstDateTime(item.time));
+    // 日足の足の時刻は取引日を指すだけで、時刻に意味が無いので、日付だけを出す
+    const formatBarTime = timeframe === 'D' ? formatJstDate : formatJstDateTime;
+    const dates = reversedData.map((item) => formatBarTime(item.time));
 
     const ohlcData = reversedData.map((item) => [item.open, item.close, item.low, item.high]);
 
