@@ -63,15 +63,16 @@ describe('StockChart の ECharts オプション', () => {
     expect(option.grid).toHaveLength(2);
   });
 
-  it('価格軸の範囲に、データの範囲外の目標価格を含める', async () => {
+  it('価格軸の範囲に、データの範囲外の目標価格のうち、軸の幅が上限に収まるものだけを含める', async () => {
     const option = await renderChart({
-      holdingPrice: 300,
+      holdingPrice: 130,
       alertLines: [{ price: 50, label: '下限', type: 'lower' }],
     });
 
+    // 値動きの幅は 25。130 は含めても軸の幅が 50 以内に収まるが、50 は収まらない
     const extent = { min: 95, max: 120 };
-    expect(option.yAxis[0].max?.(extent)).toBeGreaterThan(300);
-    expect(option.yAxis[0].min?.(extent)).toBeLessThan(50);
+    expect(option.yAxis[0].max?.(extent)).toBeGreaterThan(130);
+    expect(option.yAxis[0].min?.(extent)).toBeGreaterThan(50);
   });
 
   it('線が無いとき、価格軸の範囲はデータの範囲に余白を足して丸めたものになる', async () => {
