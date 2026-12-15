@@ -23,12 +23,13 @@ import { DEFAULT_TIMEFRAME, TIMEFRAME_LABELS } from '../types/stock';
 import type { AlertResponse, AlertFrequency, AlertMode } from '../types/alert';
 import { computeAlertLines, getChartAlertConditions } from '../lib/chart-overlay-lines';
 import StockChart from './StockChart';
+import { isValidPriceInput } from '../lib/input-decimal-places';
 
 // エラーメッセージ定数
 const ERROR_MESSAGES = {
-  INVALID_TARGET_PRICE: '目標価格は0.01以上、1,000,000以下で入力してください',
-  INVALID_MIN_PRICE: '最小価格は0.01以上、1,000,000以下で入力してください',
-  INVALID_MAX_PRICE: '最大価格は0.01以上、1,000,000以下で入力してください',
+  INVALID_TARGET_PRICE: '目標価格は0.01以上、1,000,000以下で、小数2桁までで入力してください',
+  INVALID_MIN_PRICE: '最小価格は0.01以上、1,000,000以下で、小数2桁までで入力してください',
+  INVALID_MAX_PRICE: '最大価格は0.01以上、1,000,000以下で、小数2桁までで入力してください',
   INVALID_RANGE_INSIDE: '範囲内アラートの場合、最小価格は最大価格より小さい値を設定してください',
   INVALID_RANGE_OUTSIDE: '範囲外アラートの場合、下限価格は上限価格より小さい値を設定してください',
   REQUIRED_FIELD: 'この項目は必須です',
@@ -356,7 +357,7 @@ export default function AlertSettingsModal({
             errors.targetPrice = ERROR_MESSAGES.REQUIRED_FIELD;
           } else {
             const targetPrice = parseFloat(formData.targetPrice);
-            if (isNaN(targetPrice) || targetPrice < 0.01 || targetPrice > 1000000) {
+            if (!isValidPriceInput(targetPrice)) {
               errors.targetPrice = ERROR_MESSAGES.INVALID_TARGET_PRICE;
             }
           }
@@ -409,7 +410,7 @@ export default function AlertSettingsModal({
             errors.minPrice = ERROR_MESSAGES.REQUIRED_FIELD;
           } else {
             const minPrice = parseFloat(formData.minPrice);
-            if (isNaN(minPrice) || minPrice < 0.01 || minPrice > 1000000) {
+            if (!isValidPriceInput(minPrice)) {
               errors.minPrice = ERROR_MESSAGES.INVALID_MIN_PRICE;
             }
           }
@@ -417,7 +418,7 @@ export default function AlertSettingsModal({
             errors.maxPrice = ERROR_MESSAGES.REQUIRED_FIELD;
           } else {
             const maxPrice = parseFloat(formData.maxPrice);
-            if (isNaN(maxPrice) || maxPrice < 0.01 || maxPrice > 1000000) {
+            if (!isValidPriceInput(maxPrice)) {
               errors.maxPrice = ERROR_MESSAGES.INVALID_MAX_PRICE;
             }
           }
@@ -472,7 +473,7 @@ export default function AlertSettingsModal({
           errors.targetPrice = ERROR_MESSAGES.REQUIRED_FIELD;
         } else {
           const targetPrice = parseFloat(formData.targetPrice);
-          if (isNaN(targetPrice) || targetPrice < 0.01 || targetPrice > 1000000) {
+          if (!isValidPriceInput(targetPrice)) {
             errors.targetPrice = ERROR_MESSAGES.INVALID_TARGET_PRICE;
           }
         }
@@ -538,7 +539,7 @@ export default function AlertSettingsModal({
           errors.minPrice = ERROR_MESSAGES.REQUIRED_FIELD;
         } else {
           const minPrice = parseFloat(formData.minPrice);
-          if (isNaN(minPrice) || minPrice < 0.01 || minPrice > 1000000) {
+          if (!isValidPriceInput(minPrice)) {
             errors.minPrice = ERROR_MESSAGES.INVALID_MIN_PRICE;
           }
         }
@@ -547,7 +548,7 @@ export default function AlertSettingsModal({
           errors.maxPrice = ERROR_MESSAGES.REQUIRED_FIELD;
         } else {
           const maxPrice = parseFloat(formData.maxPrice);
-          if (isNaN(maxPrice) || maxPrice < 0.01 || maxPrice > 1000000) {
+          if (!isValidPriceInput(maxPrice)) {
             errors.maxPrice = ERROR_MESSAGES.INVALID_MAX_PRICE;
           }
         }

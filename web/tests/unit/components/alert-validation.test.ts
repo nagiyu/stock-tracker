@@ -9,9 +9,9 @@ import { calculateTargetPriceFromPercentage } from '../../../lib/percentage-help
 
 // エラーメッセージ定数（AlertSettingsModal.tsx から複製）
 const ERROR_MESSAGES = {
-  INVALID_TARGET_PRICE: '目標価格は0.01以上、1,000,000以下で入力してください',
-  INVALID_MIN_PRICE: '最小価格は0.01以上、1,000,000以下で入力してください',
-  INVALID_MAX_PRICE: '最大価格は0.01以上、1,000,000以下で入力してください',
+  INVALID_TARGET_PRICE: '目標価格は0.01以上、1,000,000以下で、小数2桁までで入力してください',
+  INVALID_MIN_PRICE: '最小価格は0.01以上、1,000,000以下で、小数2桁までで入力してください',
+  INVALID_MAX_PRICE: '最大価格は0.01以上、1,000,000以下で、小数2桁までで入力してください',
   INVALID_RANGE_INSIDE: '範囲内アラートの場合、最小価格は最大価格より小さい値を設定してください',
   INVALID_RANGE_OUTSIDE: '範囲外アラートの場合、下限価格は上限価格より小さい値を設定してください',
   REQUIRED_FIELD: 'この項目は必須です',
