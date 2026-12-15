@@ -3,6 +3,7 @@ import React from 'react';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import type { EChartsOption } from 'echarts';
 import StockChart from '../../../components/StockChart';
+import { PRICE_AXIS_SPLIT_NUMBER } from '../../../lib/chart-price-range';
 
 let capturedOption: EChartsOption | null = null;
 let capturedProps: { notMerge?: boolean; replaceMerge?: string[] } = {};
@@ -39,6 +40,7 @@ type AxisOption = {
   axisLabel?: { show?: boolean; rotate?: number };
   min?: (extent: { min: number; max: number }) => number;
   max?: (extent: { min: number; max: number }) => number;
+  splitNumber?: number;
 };
 
 describe('StockChart の ECharts オプション', () => {
@@ -92,7 +94,13 @@ describe('StockChart の ECharts オプション', () => {
 
     const extent = { min: 100, max: 200 };
     expect(option.yAxis[0].min?.(extent)).toBe(90);
-    expect(option.yAxis[0].max?.(extent)).toBe(210);
+    expect(option.yAxis[0].max?.(extent)).toBe(240);
+  });
+
+  it('価格軸の分割数を、端の丸めと同じ値にする', async () => {
+    const option = await renderChart();
+
+    expect(option.yAxis[0].splitNumber).toBe(PRICE_AXIS_SPLIT_NUMBER);
   });
 
   it('描き直しで拡大の範囲を戻さないよう、dataZoom に範囲を書かず、series だけを置き換える', async () => {
