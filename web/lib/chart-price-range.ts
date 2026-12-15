@@ -3,7 +3,11 @@
  *
  * `scale: true` の価格軸はローソク足のデータにだけ合わせるため、保有の平均取得価格や
  * アラートの目標価格がデータの範囲外にあると、ECharts は markLine を描かない。
- * 線の価格も範囲に含めることで、遠い目標価格でも線を見えるようにする。
+ * 線の価格も範囲に含めることで、データの範囲外の線も見えるようにする。
+ * ただし遠い線のために軸を広げ続けると、ローソク足が潰れて読めなくなるので、軸の幅は
+ * ローソク足の値動きの幅の 2 倍まで (広げる量は上下を合わせて値動きの幅まで) にとどめ、
+ * 収まらない線は範囲に含めない。範囲外の線は ECharts が描かないので、チャートから外れる。
+ * 価格は負にならないので、下の端は 0 で止める。
  */
 import { number as echartsNumber } from 'echarts';
 
@@ -17,6 +21,9 @@ export const PRICE_AXIS_PADDING_RATIO = 0.05;
  * 隣の目盛りのラベルと接するので、端は ECharts が選ぶ間隔の倍数にそろえる
  */
 export const PRICE_AXIS_SPLIT_NUMBER = 5;
+
+/** 軸の幅の上限。ローソク足の値動きの幅に対する倍率で、ローソク足が価格のグラフの高さの半分以上を占めるようにする */
+export const MAX_AXIS_SPAN_RATIO = 2;
 
 /** データ幅が 0 のとき (値が 1 つだけなど) に、余白の基準にする価格に対する割合 */
 const FLAT_RANGE_PADDING_RATIO = 0.01;
@@ -45,16 +52,36 @@ export interface PriceExtent {
 }
 
 /**
- * データの範囲に線の価格を含め、余白を足して、ECharts の目盛りの間隔の倍数に丸めた価格軸の範囲を返す。
+ * データの範囲に、収まる線の価格を含め、余白を足して、ECharts の目盛りの間隔の倍数に丸めた価格軸の範囲を返す。
+ *
+ * 線は、データの範囲から近い順に、含めても軸の幅が上限に収まるものだけを含める。
  *
  * @param dataExtent - ローソク足のデータの最小値・最大値
  * @param linePrices - markLine の価格。有限でない値は無視する
  * @returns 軸の最小値・最大値
  */
 export function computePriceAxisRange(dataExtent: PriceExtent, linePrices: number[]): PriceExtent {
-  const prices = [dataExtent.min, dataExtent.max, ...linePrices].filter((price) =>
-    Number.isFinite(price)
-  );
+  const maxAxisSpan = (dataExtent.max - dataExtent.min) * MAX_AXIS_SPAN_RATIO;
+  const distanceFromData = (price: number): number =>
+    Math.max(dataExtent.min - price, price - dataExtent.max, 0);
+  const candidates = linePrices
+    .filter((price) => Number.isFinite(price))
+    .sort((a, b) => distanceFromData(a) - distanceFromData(b));
+
+  const included = [dataExtent.min, dataExtent.max];
+  let range = computeRoundedRange(included);
+  for (const price of candidates) {
+    const next = computeRoundedRange([...included, price]);
+    if (next.max - next.min <= maxAxisSpan || distanceFromData(price) === 0) {
+      included.push(price);
+      range = next;
+    }
+  }
+  return range;
+}
+
+/** 価格を含む範囲に余白を足し、ECharts の目盛りの間隔の倍数に丸める */
+function computeRoundedRange(prices: number[]): PriceExtent {
   const min = Math.min(...prices);
   const max = Math.max(...prices);
 
@@ -64,7 +91,8 @@ export function computePriceAxisRange(dataExtent: PriceExtent, linePrices: numbe
       ? span * PRICE_AXIS_PADDING_RATIO
       : Math.abs(max) * FLAT_RANGE_PADDING_RATIO || FALLBACK_PADDING;
 
-  const paddedMin = min - padding;
+  // 価格が 0 以上なら、余白で軸が負にならないよう 0 で止める
+  const paddedMin = min >= 0 ? Math.max(min - padding, 0) : min - padding;
   const paddedMax = max + padding;
 
   // 区間の数を最小に丸めただけでは、丸めた幅から ECharts が別の間隔を選び、
@@ -79,7 +107,7 @@ export function computePriceAxisRange(dataExtent: PriceExtent, linePrices: numbe
       const upperIndex = Math.ceil(removeFloatError(paddedMax / interval));
       const minSegments = upperIndex - lowerIndex;
       for (let segments = minSegments; segments <= MAX_SEGMENTS; segments++) {
-        // 足す区間は上下に分ける。下端が 0 以上なら、足す区間で負にならないよう、下に足す分を上へ回す
+        // 足す区間は上下に分ける。価格が 0 以上なら、軸が負にならないよう、下に足す分を上へ回す
         const extra = segments - minSegments;
         let extraBelow = Math.floor(extra / 2);
         if (paddedMin >= 0) {
