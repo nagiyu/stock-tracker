@@ -593,28 +593,59 @@ describe('validateHolding', () => {
       const holding: HoldingEntity = { ...validHolding, quantity: 0.00009 };
       const result = validateHolding(holding);
       expect(result.valid).toBe(false);
-      expect(result.errors).toContain('保有数は0.0001〜1,000,000,000の範囲で入力してください');
+      expect(result.errors).toContain(
+        '保有数は0.0001〜1,000,000,000の範囲で、小数4桁までで入力してください'
+      );
     });
 
     it('Quantityが1,000,000,001の場合はバリデーションに失敗する', () => {
       const holding: HoldingEntity = { ...validHolding, quantity: 1_000_000_001 };
       const result = validateHolding(holding);
       expect(result.valid).toBe(false);
-      expect(result.errors).toContain('保有数は0.0001〜1,000,000,000の範囲で入力してください');
+      expect(result.errors).toContain(
+        '保有数は0.0001〜1,000,000,000の範囲で、小数4桁までで入力してください'
+      );
     });
 
     it('AveragePriceが0.009の場合はバリデーションに失敗する', () => {
       const holding: HoldingEntity = { ...validHolding, averagePrice: 0.009 };
       const result = validateHolding(holding);
       expect(result.valid).toBe(false);
-      expect(result.errors).toContain('平均取得価格は0.01〜1,000,000の範囲で入力してください');
+      expect(result.errors).toContain(
+        '平均取得価格は0.01〜1,000,000の範囲で、小数2桁までで入力してください'
+      );
     });
 
     it('AveragePriceが1,000,001の場合はバリデーションに失敗する', () => {
       const holding: HoldingEntity = { ...validHolding, averagePrice: 1_000_001 };
       const result = validateHolding(holding);
       expect(result.valid).toBe(false);
-      expect(result.errors).toContain('平均取得価格は0.01〜1,000,000の範囲で入力してください');
+      expect(result.errors).toContain(
+        '平均取得価格は0.01〜1,000,000の範囲で、小数2桁までで入力してください'
+      );
+    });
+
+    it('Quantityが小数5桁の場合はバリデーションに失敗する', () => {
+      const holding: HoldingEntity = { ...validHolding, quantity: 1.00001 };
+      const result = validateHolding(holding);
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        '保有数は0.0001〜1,000,000,000の範囲で、小数4桁までで入力してください'
+      );
+    });
+
+    it('Quantityが小数4桁の場合はバリデーションに成功する', () => {
+      const holding: HoldingEntity = { ...validHolding, quantity: 1.0001 };
+      expect(validateHolding(holding).valid).toBe(true);
+    });
+
+    it('AveragePriceが小数3桁の場合はバリデーションに失敗する', () => {
+      const holding: HoldingEntity = { ...validHolding, averagePrice: 200.12345 };
+      const result = validateHolding(holding);
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        '平均取得価格は0.01〜1,000,000の範囲で、小数2桁までで入力してください'
+      );
     });
 
     it('Currencyが空文字の場合はバリデーションに失敗する', () => {
@@ -864,7 +895,9 @@ describe('validateAlert', () => {
       };
       const result = validateAlert(alert);
       expect(result.valid).toBe(false);
-      expect(result.errors).toContain('条件値は0.01〜1,000,000の範囲で入力してください');
+      expect(result.errors).toContain(
+        '条件値は0.01〜1,000,000の範囲で、小数2桁までで入力してください'
+      );
     });
 
     it('条件値が1,000,001の場合はバリデーションに失敗する', () => {
@@ -874,7 +907,21 @@ describe('validateAlert', () => {
       };
       const result = validateAlert(alert);
       expect(result.valid).toBe(false);
-      expect(result.errors).toContain('条件値は0.01〜1,000,000の範囲で入力してください');
+      expect(result.errors).toContain(
+        '条件値は0.01〜1,000,000の範囲で、小数2桁までで入力してください'
+      );
+    });
+
+    it('条件値が小数3桁の場合はバリデーションに失敗する', () => {
+      const alert: AlertEntity = {
+        ...validAlert,
+        conditionList: [{ field: 'price', operator: 'gte', value: 0.015 }],
+      };
+      const result = validateAlert(alert);
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        '条件値は0.01〜1,000,000の範囲で、小数2桁までで入力してください'
+      );
     });
 
     it('subscription.endpointが空文字の場合はバリデーションに失敗する', () => {
@@ -1211,7 +1258,9 @@ describe('validateAlert', () => {
         };
         const result = validateAlert(alert);
         expect(result.valid).toBe(false);
-        expect(result.errors).toContain('条件値は0.01〜1,000,000の範囲で入力してください');
+        expect(result.errors).toContain(
+          '条件値は0.01〜1,000,000の範囲で、小数2桁までで入力してください'
+        );
       });
 
       it('2条件のうち両方のvalueが無効だとバリデーションに失敗する', () => {
@@ -1225,7 +1274,9 @@ describe('validateAlert', () => {
         };
         const result = validateAlert(alert);
         expect(result.valid).toBe(false);
-        expect(result.errors).toContain('条件値は0.01〜1,000,000の範囲で入力してください');
+        expect(result.errors).toContain(
+          '条件値は0.01〜1,000,000の範囲で、小数2桁までで入力してください'
+        );
       });
     });
 
@@ -1336,7 +1387,9 @@ describe('validateHolding', () => {
       };
       const result = validateHolding(holding);
       expect(result.valid).toBe(false);
-      expect(result.errors).toContain('保有数は0.0001〜1,000,000,000の範囲で入力してください');
+      expect(result.errors).toContain(
+        '保有数は0.0001〜1,000,000,000の範囲で、小数4桁までで入力してください'
+      );
     });
 
     it('AveragePriceが無効な値の場合はバリデーションに失敗する', () => {

@@ -22,6 +22,7 @@ import type { HoldingResponse } from '@/types/holding';
 import type { AlertResponse } from '@/types/alert';
 import HoldingDeleteDialog from './HoldingDeleteDialog';
 import HoldingFormDialog from './HoldingFormDialog';
+import { isValidPriceInput, isValidQuantityInput } from '../lib/input-decimal-places';
 
 const ERROR_MESSAGES = {
   CREATE_HOLDING_ERROR: '保有株式の登録に失敗しました',
@@ -33,8 +34,8 @@ const ERROR_MESSAGES = {
     '保有株式は削除しましたが、一部の売りアラートの削除に失敗しました',
   FETCH_SELL_ALERTS_LOG: '削除対象の売りアラート取得中にエラーが発生しました',
   REQUIRED_FIELD: 'この項目は必須です',
-  INVALID_QUANTITY: '保有数は0.0001以上、1,000,000,000以下で入力してください',
-  INVALID_AVERAGE_PRICE: '平均取得価格は0.01以上、1,000,000以下で入力してください',
+  INVALID_QUANTITY: '保有数は0.0001以上、1,000,000,000以下で、小数4桁までで入力してください',
+  INVALID_AVERAGE_PRICE: '平均取得価格は0.01以上、1,000,000以下で、小数2桁までで入力してください',
 } as const;
 
 type HoldingFormData = {
@@ -94,7 +95,7 @@ export default function HoldingCard({
       nextErrors.quantity = ERROR_MESSAGES.REQUIRED_FIELD;
     } else {
       const quantity = Number(formData.quantity);
-      if (!Number.isFinite(quantity) || quantity < 0.0001 || quantity > 1_000_000_000) {
+      if (!isValidQuantityInput(quantity)) {
         nextErrors.quantity = ERROR_MESSAGES.INVALID_QUANTITY;
       }
     }
@@ -103,7 +104,7 @@ export default function HoldingCard({
       nextErrors.averagePrice = ERROR_MESSAGES.REQUIRED_FIELD;
     } else {
       const averagePrice = Number(formData.averagePrice);
-      if (!Number.isFinite(averagePrice) || averagePrice < 0.01 || averagePrice > 1_000_000) {
+      if (!isValidPriceInput(averagePrice)) {
         nextErrors.averagePrice = ERROR_MESSAGES.INVALID_AVERAGE_PRICE;
       }
     }
@@ -340,7 +341,9 @@ export default function HoldingCard({
         )}
         {!loading && !error && holding && (
           <>
-            <Typography variant="body2">保有数量: {holding.quantity.toLocaleString()}</Typography>
+            <Typography variant="body2">
+              保有数量: {holding.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })}
+            </Typography>
             <Typography variant="body2">
               平均取得価格: {holding.averagePrice.toLocaleString()}
             </Typography>

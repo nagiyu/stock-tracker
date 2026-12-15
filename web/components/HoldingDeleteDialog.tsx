@@ -76,7 +76,8 @@ export default function HoldingDeleteDialog({
             <strong>銘柄名:</strong> {holding.name}
           </Typography>
           <Typography variant="body2">
-            <strong>保有数:</strong> {holding.quantity.toLocaleString()}
+            <strong>保有数:</strong>{' '}
+            {holding.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })}
           </Typography>
           <Typography variant="body2">
             <strong>平均取得価格:</strong> {holding.averagePrice.toLocaleString()}{' '}

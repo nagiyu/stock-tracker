@@ -238,7 +238,7 @@ describe('POST /api/alerts のリクエストボディ', () => {
     [
       '条件の value が文字列',
       { conditions: [{ field: 'price', operator: 'gte', value: '100' }] },
-      '条件値は0.01〜1,000,000の範囲で入力してください',
+      '条件値は0.01〜1,000,000の範囲で、小数2桁までで入力してください',
     ],
     [
       '条件の value が null',
