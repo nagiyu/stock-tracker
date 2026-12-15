@@ -10,7 +10,7 @@ import { formatJstDate, formatJstDateTime } from '@nagiyu/common';
 import type { AlertLine } from '../types/alert';
 import { buildChartMarkLines } from '../lib/chart-overlay-lines';
 import { AUTO_REFRESH_INTERVAL_MS } from '../lib/constants';
-import { computePriceAxisRange } from '../lib/chart-price-range';
+import { computePriceAxisRange, PRICE_AXIS_SPLIT_NUMBER } from '../lib/chart-price-range';
 import {
   AXIS_LABEL_FONT_SIZE,
   AXIS_LABEL_ROTATE,
@@ -264,6 +264,8 @@ export default function StockChart({
         {
           scale: true,
           gridIndex: 0,
+          // 端の丸めは、この分割数から ECharts が選ぶ目盛りの間隔にそろえている
+          splitNumber: PRICE_AXIS_SPLIT_NUMBER,
           // markLine の価格が範囲外だと線が描かれないので、線の価格も範囲に含める
           min: (extent: { min: number; max: number }) =>
             computePriceAxisRange(extent, markLinePrices).min,
@@ -389,7 +391,8 @@ export default function StockChart({
     <Box
       sx={{
         width: '100%',
-        minHeight: { xs: 400, sm: 500, md: 600 },
+        // ReactECharts の height: '100%' は親の高さが決まっていないと効かず、既定の高さで描かれるため、minHeight ではなく height で決める
+        height: { xs: 400, sm: 500, md: 600 },
       }}
       role="img"
       aria-label={`${chartData.symbol} の株価チャート`}
@@ -399,7 +402,6 @@ export default function StockChart({
         option={getChartOption()}
         style={{
           height: '100%',
-          minHeight: '400px',
         }}
         opts={{
           renderer: 'canvas',

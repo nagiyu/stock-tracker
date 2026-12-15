@@ -6,7 +6,7 @@ sources:
   - web/lib/fetch-all-pages.ts
   - web/lib/holding-currency.ts
   - web/lib/number-format.ts
-sources_hash: 3200d75bd654154caef62ceaa0ad6532195aa7489d56ad12182b4482a3d9c325
+sources_hash: 7cda3578993caf1c584de35e42e1abbdef7ad1cd40ebb1db980088ed35a84de3
 ---
 
 # 保有株式画面
