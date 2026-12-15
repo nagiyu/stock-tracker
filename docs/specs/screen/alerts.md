@@ -5,7 +5,7 @@ sources:
   - web/components/AlertDeleteConfirmDialog.tsx
   - web/lib/alert-filter.ts
   - web/lib/fetch-all-pages.ts
-sources_hash: a2f8c75dd03c54038181615bb84132aa5b0ed4756dad2c30b19cc03e94def8df
+sources_hash: 9ed1f6bdc212f9593bab8b8f8b0ed7ea0db2a9c838a7e8870cfcdcaa8687aeb0
 ---
 
 # アラート一覧画面
@@ -49,7 +49,7 @@ sources_hash: a2f8c75dd03c54038181615bb84132aa5b0ed4756dad2c30b19cc03e94def8df
 
 - 作成では、モード、条件 (単一か範囲)、入力方式 (手動入力か、基準価格からの割合。-20%〜+20% を 5% 刻み)、頻度、一時通知、カスタムメッセージを入力する。初めて作るときは通知の許可を求め、[Push 通知 API](../api/push.md) で購読を作ってから[アラート API](../api/alerts.md) に登録する
 - 編集では、モードと頻度は表示のみ。条件、有効・無効、一時通知、カスタムメッセージを変えられる。カスタムメッセージを空にしても、送るのは中身があるときだけなので、既存のメッセージは消えない
-- 価格は 0.01〜1,000,000、カスタムメッセージは 500 文字以内
+- 価格は 0.01〜1,000,000 で小数 2 桁まで、カスタムメッセージは 500 文字以内
 
 ## 画面の見た目
 

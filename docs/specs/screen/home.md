@@ -14,7 +14,7 @@ sources:
   - web/lib/number-format.ts
   - web/lib/constants.ts
   - web/types/stock.ts
-sources_hash: 65fcd77a1d243e93636216dcffc928f84c195d5a4dc2fb952d77ba9b81431479
+sources_hash: 31d0c1895f4671a5067121ce40d94f5528700b93478d81c77a8f39d91ce65614
 ---
 
 # トップ画面 (チャート)
