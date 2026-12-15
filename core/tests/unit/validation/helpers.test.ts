@@ -4,7 +4,11 @@
  * バリデーション関数のユニットテスト
  */
 
-import { isValidPrice, isValidQuantity } from '../../../src/validation/helpers.js';
+import {
+  hasValidDecimalPlaces,
+  isValidPrice,
+  isValidQuantity,
+} from '../../../src/validation/helpers.js';
 import { isNonEmptyString, isValidTimestamp } from '@nagiyu/common';
 
 describe('Validation Helpers', () => {
@@ -38,6 +42,54 @@ describe('Validation Helpers', () => {
       expect(isValidPrice(NaN)).toBe(false);
       expect(isValidPrice(Infinity)).toBe(false);
       expect(isValidPrice(-Infinity)).toBe(false);
+    });
+  });
+
+  describe('isValidPrice の小数桁数', () => {
+    it('小数2桁以内の価格を受け付ける', () => {
+      expect(isValidPrice(200.12)).toBe(true);
+      expect(isValidPrice(0.07)).toBe(true);
+      expect(isValidPrice(999999.99)).toBe(true);
+    });
+
+    it('小数3桁以上の価格を拒否する', () => {
+      expect(isValidPrice(200.123)).toBe(false);
+      expect(isValidPrice(200.12345)).toBe(false);
+      expect(isValidPrice(0.015)).toBe(false);
+    });
+  });
+
+  describe('isValidQuantity の小数桁数', () => {
+    it('小数4桁以内の数量を受け付ける', () => {
+      expect(isValidQuantity(1.0001)).toBe(true);
+      expect(isValidQuantity(0.0001)).toBe(true);
+      expect(isValidQuantity(123.4567)).toBe(true);
+    });
+
+    it('小数5桁以上の数量を拒否する', () => {
+      expect(isValidQuantity(1.00001)).toBe(false);
+      expect(isValidQuantity(0.00015)).toBe(false);
+    });
+  });
+
+  describe('hasValidDecimalPlaces', () => {
+    it('指定桁以内なら true を返す', () => {
+      expect(hasValidDecimalPlaces(200.12, 2)).toBe(true);
+      expect(hasValidDecimalPlaces(0.07, 2)).toBe(true);
+      expect(hasValidDecimalPlaces(1.0001, 4)).toBe(true);
+      expect(hasValidDecimalPlaces(999999.99, 2)).toBe(true);
+      expect(hasValidDecimalPlaces(5, 2)).toBe(true);
+    });
+
+    it('指定桁を超えるなら false を返す', () => {
+      expect(hasValidDecimalPlaces(200.123, 2)).toBe(false);
+      expect(hasValidDecimalPlaces(0.015, 2)).toBe(false);
+      expect(hasValidDecimalPlaces(0.00015, 4)).toBe(false);
+    });
+
+    it('有限でない値は false を返す', () => {
+      expect(hasValidDecimalPlaces(NaN, 2)).toBe(false);
+      expect(hasValidDecimalPlaces(Infinity, 2)).toBe(false);
     });
   });
 
