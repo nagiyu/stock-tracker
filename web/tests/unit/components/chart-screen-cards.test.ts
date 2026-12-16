@@ -178,6 +178,37 @@ describe('チャート画面カードコンポーネント', () => {
     expect(screen.getAllByRole('button', { name: '編集' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: '削除' }).length).toBeGreaterThan(0);
   });
+  it('TickerAlertListCard: 条件の値を桁区切りで表示する', () => {
+    const alerts: AlertResponse[] = [
+      {
+        alertId: 'alert-2',
+        tickerId: 'TSE:7203',
+        symbol: '7203',
+        name: 'Toyota',
+        mode: 'Sell',
+        frequency: 'MINUTE_LEVEL',
+        conditions: [{ field: 'price', operator: 'lte', value: 2800 }],
+        enabled: true,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+
+    render(
+      React.createElement(TickerAlertListCard, {
+        alerts,
+        tickerId: 'TSE:7203',
+        symbol: '7203',
+        exchangeId: 'TSE',
+        loading: false,
+        error: '',
+        onChanged: jest.fn(async () => undefined),
+      })
+    );
+
+    expect(screen.getByText('以下 2,800')).toBeTruthy();
+  });
+
   describe('stocks:write-own が無いとき', () => {
     const alert: AlertResponse = {
       alertId: 'alert-1',

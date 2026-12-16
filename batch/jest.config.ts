@@ -7,6 +7,8 @@ const config: Config = {
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
     '^@nagiyu/stock-tracker-core$': '<rootDir>/../core/src/index.ts',
+    // ESM 専用のライブラリは Jest から読み込めないため、スタブに差し替える
+    '^@mathieuc/tradingview$': '<rootDir>/../core/tests/stubs/mathieuc-tradingview.ts',
   },
   transform: {
     '^.+\\.tsx?$': [

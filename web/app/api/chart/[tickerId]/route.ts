@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import type { TimeFrame } from '@mathieuc/tradingview';
+import type { Timeframe } from '@mathieuc/tradingview';
 import {
   getChartData,
   SUPPORTED_TIMEFRAMES,
@@ -81,7 +81,7 @@ export const GET = withInternalErrorReporting(
     const countParam = searchParams.get('count');
 
     // timeframe のバリデーション
-    if (!SUPPORTED_TIMEFRAMES.includes(timeframeParam as TimeFrame)) {
+    if (!SUPPORTED_TIMEFRAMES.includes(timeframeParam as Timeframe)) {
       return NextResponse.json(
         {
           error: 'INVALID_REQUEST',
@@ -90,7 +90,7 @@ export const GET = withInternalErrorReporting(
         { status: 400 }
       );
     }
-    const timeframe = timeframeParam as TimeFrame;
+    const timeframe = timeframeParam as Timeframe;
 
     // count のバリデーション
     const count = countParam ? parseInt(countParam, 10) : 30;

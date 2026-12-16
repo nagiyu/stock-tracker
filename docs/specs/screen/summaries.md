@@ -7,7 +7,7 @@ sources:
   - web/components/LitCell.tsx
   - web/lib/forecast-view/sort.ts
   - web/lib/forecast-view/labels.ts
-sources_hash: 4adf4a17fcc54347a9aac31b11a1bfda24dcc865460f989297ed6935ab706a54
+sources_hash: b2b268918b567db6ee24ec0ae00fc963593f6afbf789d1407ebdb4176039989a
 ---
 
 # サマリー画面

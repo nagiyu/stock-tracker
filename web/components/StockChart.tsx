@@ -6,10 +6,17 @@ import type { EChartsOption } from 'echarts';
 import { Box, Typography } from '@mui/material';
 import { DEFAULT_CHART_BAR_COUNT } from '@/types/stock';
 import { ErrorAlert, LoadingState } from '@nagiyu/ui';
-import { formatJstDateTime } from '@nagiyu/common';
+import { formatJstDate, formatJstDateTime } from '@nagiyu/common';
 import type { AlertLine } from '../types/alert';
 import { buildChartMarkLines } from '../lib/chart-overlay-lines';
 import { AUTO_REFRESH_INTERVAL_MS } from '../lib/constants';
+import { computePriceAxisRange, PRICE_AXIS_SPLIT_NUMBER } from '../lib/chart-price-range';
+import {
+  AXIS_LABEL_FONT_SIZE,
+  AXIS_LABEL_ROTATE,
+  CHART_GRIDS,
+  MARK_LINE_LABEL_FONT_SIZE,
+} from '../lib/chart-layout';
 
 /**
  * チャートデータポイント型定義
@@ -78,6 +85,8 @@ export default function StockChart({
   const [error, setError] = useState<string>('');
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const chartRef = useRef<ReactECharts>(null);
+  // 表示中のデータがどの銘柄・時間枠・本数のものか。同じものの読み直しを見分ける
+  const loadedChartKeyRef = useRef<string | null>(null);
 
   // チャートデータの取得
   useEffect(() => {
@@ -85,9 +94,18 @@ export default function StockChart({
       return;
     }
 
+    const chartKey = `${tickerId}|${timeframe}|${count}`;
+    // 依存が変わったあとに届いた古い応答で、表示を上書きしない
+    let active = true;
+
     const fetchChartData = async () => {
-      setLoading(true);
-      setError('');
+      // 同じチャートの読み直し (自動更新) では読み込み中の表示に切り替えない。
+      // 切り替えるとチャートが作り直され、拡大とツールチップが消える
+      const isNewChart = loadedChartKeyRef.current !== chartKey;
+      if (isNewChart) {
+        setLoading(true);
+        setError('');
+      }
 
       try {
         // Note: tickerId contains a colon (e.g., "NSDQ:NVDA"), but we don't use encodeURIComponent here
@@ -109,19 +127,33 @@ export default function StockChart({
           throw new Error(ERROR_MESSAGES.NO_DATA);
         }
 
+        if (!active) {
+          return;
+        }
+        if (isNewChart) {
+          loadedChartKeyRef.current = chartKey;
+        }
+        setError('');
         setChartData(data);
       } catch (err) {
+        if (!active) {
+          return;
+        }
         console.error('Error fetching chart data:', err);
         setError(err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_ERROR);
       } finally {
-        setLoading(false);
+        if (active && isNewChart) {
+          setLoading(false);
+        }
       }
     };
 
     void fetchChartData();
 
     if (!autoRefresh) {
-      return;
+      return () => {
+        active = false;
+      };
     }
 
     const intervalId = window.setInterval(() => {
@@ -129,6 +161,7 @@ export default function StockChart({
     }, AUTO_REFRESH_INTERVAL_MS);
 
     return () => {
+      active = false;
       window.clearInterval(intervalId);
     };
   }, [tickerId, timeframe, count, autoRefresh]);
@@ -144,7 +177,9 @@ export default function StockChart({
     const reversedData = chartData.data.slice().reverse();
 
     // データを日時、OHLC、出来高に分割
-    const dates = reversedData.map((item) => formatJstDateTime(item.time));
+    // 日足の足の時刻は取引日を指すだけで、時刻に意味が無いので、日付だけを出す
+    const formatBarTime = timeframe === 'D' ? formatJstDate : formatJstDateTime;
+    const dates = reversedData.map((item) => formatBarTime(item.time));
 
     const ohlcData = reversedData.map((item) => [item.open, item.close, item.low, item.high]);
 
@@ -153,6 +188,7 @@ export default function StockChart({
       holdingPrice ?? chartData.holdingAveragePrice,
       alertLines
     );
+    const markLinePrices = markLineData.map((line) => line.yAxis);
 
     return {
       title: {
@@ -202,29 +238,15 @@ export default function StockChart({
           `;
         },
       },
-      grid: [
-        {
-          left: '5%',
-          right: '5%',
-          top: '15%',
-          height: '60%',
-        },
-        {
-          left: '5%',
-          right: '5%',
-          top: '80%',
-          height: '15%',
-        },
-      ],
+      grid: CHART_GRIDS,
+      // 日付ラベルは出来高のグラフの下に出す。価格のグラフ側に出すと、回転したラベルが出来高に重なる
       xAxis: [
         {
           type: 'category',
           data: dates,
           gridIndex: 0,
           axisLabel: {
-            show: true,
-            fontSize: 10,
-            rotate: 45,
+            show: false,
           },
         },
         {
@@ -232,7 +254,9 @@ export default function StockChart({
           data: dates,
           gridIndex: 1,
           axisLabel: {
-            show: false,
+            show: true,
+            fontSize: AXIS_LABEL_FONT_SIZE,
+            rotate: AXIS_LABEL_ROTATE,
           },
         },
       ],
@@ -240,6 +264,13 @@ export default function StockChart({
         {
           scale: true,
           gridIndex: 0,
+          // 端の丸めは、この分割数から ECharts が選ぶ目盛りの間隔にそろえている
+          splitNumber: PRICE_AXIS_SPLIT_NUMBER,
+          // markLine の価格が範囲外だと線が描かれないので、線の価格も範囲に含める
+          min: (extent: { min: number; max: number }) =>
+            computePriceAxisRange(extent, markLinePrices).min,
+          max: (extent: { min: number; max: number }) =>
+            computePriceAxisRange(extent, markLinePrices).max,
           splitLine: {
             show: true,
           },
@@ -259,8 +290,9 @@ export default function StockChart({
         {
           type: 'inside',
           xAxisIndex: [0, 1],
-          start: 0,
-          end: 100,
+          // start / end を書くと、描き直しのたびに利用者が拡大した範囲が全体に戻る。
+          // 書かなければ、初めて描くときは全体になり、以後は ECharts が持つ範囲を保つ。
+          // 銘柄・時間枠・本数を変えたときは読み込み中の表示を挟み、チャートが作り直されて全体に戻る
         },
       ],
       series: [
@@ -285,7 +317,7 @@ export default function StockChart({
               },
               label: {
                 show: true,
-                fontSize: 10,
+                fontSize: MARK_LINE_LABEL_FONT_SIZE,
                 formatter: '{b}',
               },
               data: markLineData,
@@ -359,7 +391,8 @@ export default function StockChart({
     <Box
       sx={{
         width: '100%',
-        minHeight: { xs: 400, sm: 500, md: 600 },
+        // ReactECharts の height: '100%' は親の高さが決まっていないと効かず、既定の高さで描かれるため、minHeight ではなく height で決める
+        height: { xs: 400, sm: 500, md: 600 },
       }}
       role="img"
       aria-label={`${chartData.symbol} の株価チャート`}
@@ -369,13 +402,15 @@ export default function StockChart({
         option={getChartOption()}
         style={{
           height: '100%',
-          minHeight: '400px',
         }}
         opts={{
           renderer: 'canvas',
           locale: 'JP',
         }}
-        notMerge={true}
+        // option を丸ごと置き換えると、拡大の範囲とツールチップが消える。
+        // series だけを置き換え、消えた線 (markLine) が残らないようにする
+        notMerge={false}
+        replaceMerge={['series']}
         lazyUpdate={true}
       />
     </Box>

@@ -13,6 +13,8 @@ const config: Config = {
     '^@nagiyu/ui/base\\.css$': 'identity-obj-proxy',
     '^@/(.*)$': '<rootDir>/$1',
     '^@nagiyu/stock-tracker-core$': '<rootDir>/../core/src/index.ts',
+    // ESM 専用のライブラリは Jest から読み込めないため、スタブに差し替える
+    '^@mathieuc/tradingview$': '<rootDir>/../core/tests/stubs/mathieuc-tradingview.ts',
     '^(\\.{1,2}/.*)\\.js$': '$1', // Remove .js extension for ts-jest
   },
   modulePathIgnorePatterns: ['<rootDir>/../package.json'],
@@ -22,7 +24,11 @@ const config: Config = {
     'lib/percentage-helper.ts',
     'lib/home-query.ts',
     'lib/fetch-all-pages.ts',
+    'lib/use-auto-clear-message.ts',
     'lib/holding-currency.ts',
+    'lib/number-format.ts',
+    'lib/chart-price-range.ts',
+    'lib/chart-layout.ts',
     'lib/axis-performance-view/**/*.ts',
     'lib/forecast/**/*.ts',
     'lib/forecast-view/**/*.ts',

@@ -410,14 +410,22 @@ describe('HomePageClient クエリ初期選択', () => {
       expect(replaceMock).not.toHaveBeenCalled();
     });
 
-    it('不正な時間枠クエリは画面では既定値になり、人が操作するまで URL は書き換わらない', async () => {
+    it('クエリが無いとき、人が操作するまで URL は書き換わらない', async () => {
+      render(React.createElement(HomePageClient));
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/exchanges'));
+      await flush();
+      expect(replaceMock).not.toHaveBeenCalled();
+    });
+
+    it('不正な時間枠クエリは画面では既定値になり、URL からも消える', async () => {
       currentSearchParams = new URLSearchParams('timeframe=bogus');
       const { container } = render(React.createElement(HomePageClient));
 
       expect(getValue(container, 'timeframe-select')).toBe('60');
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/exchanges'));
+      await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/'));
       await flush();
-      expect(replaceMock).not.toHaveBeenCalled();
+      expect(replaceMock).toHaveBeenCalledTimes(1);
 
       selectValue(container, 'timeframe-select', '5');
       await waitFor(() => expect(replaceMock).toHaveBeenLastCalledWith('/?timeframe=5'));
@@ -495,17 +503,26 @@ describe('HomePageClient クエリ初期選択', () => {
       expect(replaceMock).not.toHaveBeenCalled();
     });
 
-    it('クエリの銘柄が一覧に無いときは反映を諦めるが、人が操作するまで URL は書き換えない', async () => {
+    it('存在しない取引所クエリは URL からも消える', async () => {
+      currentSearchParams = new URLSearchParams('exchangeId=XXX&tickerId=NASDAQ%3AAAPL');
+      const { container } = render(React.createElement(HomePageClient));
+
+      await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/'));
+      expect(getValue(container, 'exchange-select')).toBe('');
+      expect(replaceMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('クエリの銘柄が一覧に無いときは反映を諦め、銘柄のクエリだけ URL から消える', async () => {
       currentSearchParams = new URLSearchParams('exchangeId=NASDAQ&tickerId=NASDAQ%3AUNKNOWN');
       const { container } = render(React.createElement(HomePageClient));
 
       await waitFor(() =>
         expect(container.querySelectorAll('#ticker-select option')).toHaveLength(2)
       );
-      await flush();
+      await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/?exchangeId=NASDAQ'));
       expect(getValue(container, 'exchange-select')).toBe('NASDAQ');
       expect(getValue(container, 'ticker-select')).toBe('');
-      expect(replaceMock).not.toHaveBeenCalled();
+      expect(replaceMock).toHaveBeenCalledTimes(1);
 
       selectValue(container, 'ticker-select', 'NASDAQ:AAPL');
       await waitFor(() =>
@@ -569,15 +586,11 @@ describe('HomePageClient クエリ初期選択', () => {
       );
     });
 
-    it('取引所なしの銘柄クエリは反映できないが、人が操作するまで URL は書き換えない', async () => {
+    it('取引所なしの銘柄クエリは反映できず、URL から消える', async () => {
       currentSearchParams = new URLSearchParams('tickerId=NASDAQ%3AAAPL');
-      const { container } = render(React.createElement(HomePageClient));
+      render(React.createElement(HomePageClient));
 
-      await waitFor(() =>
-        expect(container.querySelectorAll('#exchange-select option')).toHaveLength(3)
-      );
-      await flush();
-      expect(replaceMock).not.toHaveBeenCalled();
+      await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/'));
     });
 
     it('取引所一覧の取得に失敗しても、共有 URL のクエリは消さない', async () => {

@@ -2,7 +2,7 @@
 sources:
   - web/app/api/chart/[tickerId]/route.ts
   - core/src/services/tradingview-client.ts
-sources_hash: 814b6867834cf9bfa1d45241fbac4f1a5e417223e46990adf81fbdb3b08e1769
+sources_hash: 3467c5324b6b2c5eee7f3cd19196c4bd4083753078b5c77cea14a4c329931744
 ---
 
 # チャート API

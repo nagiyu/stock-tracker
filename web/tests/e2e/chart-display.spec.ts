@@ -219,6 +219,11 @@ test.describe('チャート表示機能', () => {
     expect(box).not.toBeNull();
     expect(box!.height).toBeGreaterThan(300);
     expect(box!.width).toBeGreaterThan(200);
+
+    // 表示エリアの高さだけを見ると、canvas が既定の高さで描かれて下に空白が残っても通ってしまうため、canvas がエリアを埋めていることを確かめる
+    const canvasBox = await chartArea.locator('canvas').first().boundingBox();
+    expect(canvasBox).not.toBeNull();
+    expect(Math.abs(canvasBox!.height - box!.height)).toBeLessThanOrEqual(1);
   });
 
   test('エラー時にエラーメッセージが表示される', async ({ page }) => {

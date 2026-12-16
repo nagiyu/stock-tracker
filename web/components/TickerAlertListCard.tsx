@@ -178,7 +178,7 @@ export default function TickerAlertListCard({
                   {alert.conditions
                     .map(
                       (condition) =>
-                        `${OPERATOR_LABELS[condition.operator] ?? condition.operator} ${condition.value}`
+                        `${OPERATOR_LABELS[condition.operator] ?? condition.operator} ${condition.value.toLocaleString()}`
                     )
                     .join(', ')}
                 </Typography>

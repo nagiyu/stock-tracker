@@ -150,7 +150,7 @@ export type ChartDataPoint = {
  *
  * チャートデータ API のレスポンス形式
  *
- * Note: TimeFrame 型は @types/mathieuc__tradingview から import して使用
+ * Note: Timeframe 型は @mathieuc/tradingview から import して使用
  */
 export type ChartData = {
   /** ティッカーID (例: "NSDQ:NVDA") */
