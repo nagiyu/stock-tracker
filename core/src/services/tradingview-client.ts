@@ -8,12 +8,12 @@
  * - 現在価格の取得のみ（getCurrentPrice）
  * - タイムアウト: 10秒
  * - エラーハンドリング: タイムアウト、接続エラー、レート制限
- * - リソース管理: chart.delete() と client.end() を必ず実行
+ * - リソース管理: chart.delete() と client.close() を必ず実行
  */
 
 import { randomUUID } from 'crypto';
-import * as TradingView from '@mathieuc/tradingview';
-import type { TimeFrame } from '@mathieuc/tradingview';
+import { TradingViewClient } from '@mathieuc/tradingview';
+import type { Timeframe, TradingViewError } from '@mathieuc/tradingview';
 import { logger } from '@nagiyu/common';
 import type { ChartDataPoint } from '../types.js';
 
@@ -45,9 +45,9 @@ export const TRADINGVIEW_ERROR_MESSAGES = {
  * "60": 1時間足
  * "D": 日足
  *
- * Note: TimeFrame 型は @types/mathieuc__tradingview で定義されている
+ * Note: Timeframe 型は @mathieuc/tradingview が同梱する型定義を使う
  */
-export const SUPPORTED_TIMEFRAMES: readonly TimeFrame[] = ['1', '5', '60', 'D'] as const;
+export const SUPPORTED_TIMEFRAMES: readonly Timeframe[] = ['1', '5', '60', 'D'] as const;
 
 /**
  * TradingView API から現在価格を取得するオプション
@@ -63,7 +63,7 @@ export type GetCurrentPriceOptions = {
  * TradingView API から現在価格を取得
  *
  * WebSocket 接続で現在価格を取得し、タイムアウトとエラーハンドリングを実施
- * リソース管理のため、chart.delete() と client.end() を必ず呼び出す
+ * リソース管理のため、chart.delete() と client.close() を必ず呼び出す
  *
  * @param tickerId - ティッカーID（例: "NSDQ:AAPL", "NYSE:TSLA"）
  * @param options - 取得オプション
@@ -87,8 +87,8 @@ export async function getCurrentPrice(
     throw new Error(TRADINGVIEW_ERROR_MESSAGES.INVALID_TICKER);
   }
 
-  const client = new TradingView.Client();
-  const chart = new client.Session.Chart();
+  const client = new TradingViewClient();
+  const chart = client.createChart();
 
   try {
     // タイムアウト処理のためのPromiseを作成
@@ -111,9 +111,9 @@ export async function getCurrentPrice(
       });
 
       // データ更新時のコールバック
-      chart.onUpdate(() => {
-        if (!resolved && chart.periods && chart.periods.length > 0) {
-          const currentPrice = chart.periods[0]?.close;
+      chart.on('update', () => {
+        if (!resolved && chart.candles.length > 0) {
+          const currentPrice = chart.candles[chart.candles.length - 1]?.close;
 
           if (currentPrice !== undefined && currentPrice !== null) {
             resolved = true;
@@ -124,7 +124,7 @@ export async function getCurrentPrice(
       });
 
       // エラーハンドリング
-      chart.onError((error: Error) => {
+      chart.on('error', (error: TradingViewError) => {
         if (!resolved) {
           resolved = true;
           clearTimeout(timeoutId);
@@ -151,9 +151,9 @@ export async function getCurrentPrice(
     }
 
     try {
-      client.end();
+      await client.close();
     } catch {
-      // client.end() のエラーは無視（既に終了済みの可能性）
+      // client.close() のエラーは無視（既に終了済みの可能性）
     }
   }
 }
@@ -166,15 +166,15 @@ export async function getCurrentPrice(
  * TradingView 側のレート制限によるバースト障害を緩和する。
  *
  * - chart.delete() は getCurrentPrice 完了時に個別呼び出し
- * - client.end() は invocation 末尾に close() で 1 回だけ呼び出す
+ * - client.close() は invocation 末尾に close() で 1 回だけ呼び出す
  */
 export class TradingViewSession {
-  private readonly client: TradingView.Client;
+  private readonly client: TradingViewClient;
   private readonly sessionId: string;
   private chartSeq: number;
 
   constructor() {
-    this.client = new TradingView.Client();
+    this.client = new TradingViewClient();
     this.sessionId = randomUUID();
     this.chartSeq = 0;
   }
@@ -207,7 +207,7 @@ export class TradingViewSession {
     let firstUpdateAt: number | undefined;
     let firstErrorAt: number | undefined;
 
-    const chart = new this.client.Session.Chart();
+    const chart = this.client.createChart();
 
     try {
       return await new Promise<number>((resolve, reject) => {
@@ -238,12 +238,12 @@ export class TradingViewSession {
 
         chart.setMarket(tickerId, { timeframe: '1', session });
 
-        chart.onUpdate(() => {
+        chart.on('update', () => {
           if (firstUpdateAt === undefined) {
             firstUpdateAt = Date.now();
           }
-          if (!resolved && chart.periods && chart.periods.length > 0) {
-            const currentPrice = chart.periods[0]?.close;
+          if (!resolved && chart.candles.length > 0) {
+            const currentPrice = chart.candles[chart.candles.length - 1]?.close;
             if (currentPrice !== undefined && currentPrice !== null) {
               resolved = true;
               clearTimeout(timeoutId);
@@ -259,7 +259,7 @@ export class TradingViewSession {
           }
         });
 
-        chart.onError((error: Error) => {
+        chart.on('error', (error: TradingViewError) => {
           if (firstErrorAt === undefined) {
             firstErrorAt = Date.now();
           }
@@ -300,9 +300,9 @@ export class TradingViewSession {
    */
   public async close(): Promise<void> {
     try {
-      this.client.end();
+      await this.client.close();
     } catch {
-      // client.end() のエラーは無視
+      // client.close() のエラーは無視
     }
   }
 }
@@ -330,7 +330,7 @@ export type GetChartDataOptions = {
  * TradingView API からチャートデータを取得
  *
  * WebSocket 接続でチャートデータを取得し、OHLCV 形式で返す
- * リソース管理のため、chart.delete() と client.end() を必ず呼び出す
+ * リソース管理のため、chart.delete() と client.close() を必ず呼び出す
  *
  * @param tickerId - ティッカーID（例: "NSDQ:AAPL", "NYSE:TSLA"）
  * @param timeframe - タイムフレーム（Phase 1: "1", "5", "60", "D"）
@@ -346,7 +346,7 @@ export type GetChartDataOptions = {
  */
 export async function getChartData(
   tickerId: string,
-  timeframe: TimeFrame,
+  timeframe: Timeframe,
   options: GetChartDataOptions = {}
 ): Promise<ChartDataPoint[]> {
   const { timeout = 10000, session = 'extended', count = 30 } = options;
@@ -361,8 +361,8 @@ export async function getChartData(
     throw new Error(TRADINGVIEW_ERROR_MESSAGES.INVALID_TIMEFRAME);
   }
 
-  const client = new TradingView.Client();
-  const chart = new client.Session.Chart();
+  const client = new TradingViewClient();
+  const chart = client.createChart();
 
   try {
     // タイムアウト処理のためのPromiseを作成
@@ -384,37 +384,36 @@ export async function getChartData(
       });
 
       // データ更新時のコールバック
-      chart.onUpdate(() => {
-        if (!resolved && chart.periods && chart.periods.length > 0) {
-          // chart.periods から OHLCV データを取得
-          // periods は最新データから古いデータの順に並んでいる
+      chart.on('update', () => {
+        if (!resolved && chart.candles.length > 0) {
+          // chart.candles は古い順に並んでいるため、末尾（最新）から新しい順に取り出す
+          // 返却値は従来どおり新しい順（最新が先頭）
           const chartData: ChartDataPoint[] = [];
 
           // 指定された件数分のデータを取得（最大500件）
           const maxCount = Math.min(count, MAX_CHART_DATA_COUNT);
-          const dataCount = Math.min(chart.periods.length, maxCount);
+          const dataCount = Math.min(chart.candles.length, maxCount);
 
           for (let i = 0; i < dataCount; i++) {
-            const period = chart.periods[i];
+            const candle = chart.candles[chart.candles.length - 1 - i];
 
             // OHLCV データが揃っているか確認
-            // TradingView API の PricePeriod では high/low が max/min として提供される
             if (
-              period &&
-              period.time !== undefined &&
-              period.open !== undefined &&
-              period.max !== undefined &&
-              period.min !== undefined &&
-              period.close !== undefined &&
-              period.volume !== undefined
+              candle &&
+              candle.time !== undefined &&
+              candle.open !== undefined &&
+              candle.high !== undefined &&
+              candle.low !== undefined &&
+              candle.close !== undefined &&
+              candle.volume !== undefined
             ) {
               chartData.push({
-                time: period.time * 1000, // 秒をミリ秒に変換
-                open: period.open,
-                high: period.max,
-                low: period.min,
-                close: period.close,
-                volume: period.volume,
+                time: candle.time * 1000, // 秒をミリ秒に変換
+                open: candle.open,
+                high: candle.high,
+                low: candle.low,
+                close: candle.close,
+                volume: candle.volume,
               });
             }
           }
@@ -429,7 +428,7 @@ export async function getChartData(
       });
 
       // エラーハンドリング
-      chart.onError((error: Error) => {
+      chart.on('error', (error: TradingViewError) => {
         if (!resolved) {
           resolved = true;
           clearTimeout(timeoutId);
@@ -456,9 +455,9 @@ export async function getChartData(
     }
 
     try {
-      client.end();
+      await client.close();
     } catch (error) {
-      // client.end() のエラーはログ出力のみ（既に終了済みの可能性）
+      // client.close() のエラーはログ出力のみ（既に終了済みの可能性）
       console.debug('Error ending client (might be already ended):', error);
     }
   }

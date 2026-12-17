@@ -22,6 +22,7 @@ import type { HoldingResponse } from '@/types/holding';
 import type { AlertResponse } from '@/types/alert';
 import HoldingDeleteDialog from './HoldingDeleteDialog';
 import HoldingFormDialog from './HoldingFormDialog';
+import { formatQuantity } from '../lib/number-format';
 import { isValidPriceInput, isValidQuantityInput } from '../lib/input-decimal-places';
 
 const ERROR_MESSAGES = {
@@ -341,9 +342,7 @@ export default function HoldingCard({
         )}
         {!loading && !error && holding && (
           <>
-            <Typography variant="body2">
-              保有数量: {holding.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })}
-            </Typography>
+            <Typography variant="body2">保有数量: {formatQuantity(holding.quantity)}</Typography>
             <Typography variant="body2">
               平均取得価格: {holding.averagePrice.toLocaleString()}
             </Typography>

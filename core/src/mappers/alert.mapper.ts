@@ -10,6 +10,7 @@ import {
   immutablePatchValue,
   optionalPatchValue,
   readAttribute,
+  readOptionalField,
   readOptionalTimestamp,
   readTimestamp,
   requiredPatchValue,
@@ -82,6 +83,8 @@ export function buildAlertGsi2Sk(userId: string, alertId: string): string {
 }
 
 const FREQUENCIES = ['MINUTE_LEVEL', 'HOURLY_LEVEL'] as const;
+
+const LOGICAL_OPERATORS = ['AND', 'OR'] as const;
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
@@ -233,17 +236,23 @@ export class AlertMapper implements EntityMapper<AlertEntity, AlertKey> {
       updatedAt: readTimestamp(item, 'UpdatedAt'),
     };
 
-    if (item.LogicalOperator === 'AND' || item.LogicalOperator === 'OR') {
-      entity.logicalOperator = item.LogicalOperator;
+    const logicalOperator = readOptionalField(item, 'LogicalOperator', (value, name) =>
+      validateEnumField(value, name, LOGICAL_OPERATORS)
+    );
+    if (logicalOperator !== undefined) {
+      entity.logicalOperator = logicalOperator;
     }
-    if (typeof item.CustomMessage === 'string' && item.CustomMessage.length > 0) {
-      entity.customMessage = item.CustomMessage;
+    const customMessage = readOptionalField(item, 'CustomMessage', validateStringField);
+    if (customMessage !== undefined) {
+      entity.customMessage = customMessage;
     }
-    if (item.Temporary === true) {
+    // 一時通知の解除は Temporary に false を書くので、false は欠落と同じく「一時通知でない」として扱う
+    if (readOptionalField(item, 'Temporary', validateBooleanField) === true) {
       entity.temporary = true;
     }
-    if (typeof item.TemporaryExpireDate === 'string' && item.TemporaryExpireDate.length > 0) {
-      entity.temporaryExpireDate = item.TemporaryExpireDate;
+    const temporaryExpireDate = readOptionalField(item, 'TemporaryExpireDate', validateStringField);
+    if (temporaryExpireDate !== undefined) {
+      entity.temporaryExpireDate = temporaryExpireDate;
     }
     const expiresAt = readOptionalTimestamp(item, TTL_ATTRIBUTE_NAME);
     if (expiresAt !== undefined) {
@@ -298,7 +307,7 @@ export class AlertMapper implements EntityMapper<AlertEntity, AlertKey> {
       exchangeId: validateStringField(item.ExchangeID, 'ExchangeID'),
       frequency: validateEnumField(item.Frequency, 'Frequency', FREQUENCIES),
       enabled: validateBooleanField(item.Enabled, 'Enabled'),
-      temporary: item.Temporary === true,
+      temporary: readOptionalField(item, 'Temporary', validateBooleanField) === true,
       temporaryExpireDate: validateStringField(item.TemporaryExpireDate, 'TemporaryExpireDate'),
     };
   }

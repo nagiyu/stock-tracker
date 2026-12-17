@@ -16,7 +16,6 @@ const sessionWithRoles = (roles: string[]) => ({
 
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({ back: jest.fn(), push: jest.fn() })),
-  useSearchParams: jest.fn(() => ({ get: jest.fn(() => null) })),
 }));
 
 jest.mock('../../../components/AlertSettingsModal', () => ({
