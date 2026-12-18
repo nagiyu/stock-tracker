@@ -35,7 +35,9 @@ description: Stock Tracker の探索的テストの、サービスに固有の�
     - alerts は `conditions` ではなく `conditionList` (配列) と `subscription` を渡す。`userId` は `test-user-id`。
     - holdings も `userId: "test-user-id"` が要る。
     - exchanges に `market: "JP" | "US"` を付ける。付けないと、保有株式の登録フォームの通貨の初期値が空になる。
-- DailySummary は seed できないので、サマリーの詳細と確度の表示は探索できない。
+    - exchanges には `priceSource: "tradingview"` も要る。付けないと reset が 500 になり、壊れたレコードがストアに残って、取引所を読む API が失敗し続ける。正しい seed で reset し直せば戻る。
+- DailySummary は seed できない。サマリーの一覧と詳細は、`**/api/summaries` と `**/api/forecasts/**` を `page.route` で差し替えれば探索できる。応答の形は `tests/e2e/summary-display.spec.ts` の `buildSummariesResponse` にある。
+- トップで銘柄を切り替えたときの競合は、`**/api/holdings/tickers/*` などを `page.route` で数秒遅らせると再現できる。
 - アラートの作成には Web Push の購読のモックが要る (`tests/e2e/alert-management.spec.ts` の `mockPushSubscription`)。
 - アラート設定のダイアログは、開くたびにチャートを取りにいく。チャートを見ないなら、`**/api/chart/**` を `page.route` で固定の応答にしておくと、TradingView の待ち時間とノイズが減る。スマホの幅では、入力欄の多くがチャートの下にあるので、撮る前に `scrollIntoViewIfNeeded` する。
 - チャート (TradingView) は TSE (例: `TSE:7203`) なら取得できる。NASDAQ は API キーを `NASDAQ` にする (`NSDQ` は無効)。
