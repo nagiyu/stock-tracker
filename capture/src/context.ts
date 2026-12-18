@@ -131,7 +131,24 @@ export async function createScenarioContext(options: Options): Promise<CreatedSc
       });
       return;
     }
-    await page.screenshot({ path, fullPage: !shotOptions.viewportOnly });
+    if (shotOptions.viewportOnly) {
+      await page.screenshot({ path });
+      return;
+    }
+    // Playwright の fullPage は、撮る間に表示領域の幅を一瞬 1px に縮める。幅に応じて形を変える部品
+    // (はみ出すとスクロールボタンを出すタブなど) がそれに反応し、撮れる形が撮るたびに変わるので使わない。
+    // 幅はそのままに、高さだけをページの全体に広げて撮り、元に戻す
+    const viewport = page.viewportSize() ?? { width: spec.width, height: spec.height };
+    const fullHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    if (fullHeight > viewport.height) {
+      await page.setViewportSize({ width: viewport.width, height: fullHeight });
+      await page.waitForTimeout(DEFAULT_SETTLE_MS);
+    }
+    try {
+      await page.screenshot({ path });
+    } finally {
+      await page.setViewportSize(viewport);
+    }
   }
 
   const ctx: ScenarioContext = {
