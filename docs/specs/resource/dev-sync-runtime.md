@@ -4,7 +4,7 @@ sources:
   - infra/lib/dev-sync-manifest.ts
   - infra/lib/dev-sync-names.ts
   - dev-sync/Dockerfile
-sources_hash: 6f0bb722b1558781bbe99ea2b87e67c655dac2d81eda1b8d24f470bb0bd8c73a
+sources_hash: 7f3571d50bc2f8f183fa2e9e07ffbd56ed4f89816de807b1ddaa328532b74aa7
 ---
 
 # 同期の実行環境
