@@ -1,6 +1,7 @@
 # dev-sync Lambda（prod の DynamoDB を dev へ写す同期）のイメージ
 # AWS Lambda 公式 Node.js 26 ベースイメージを使用
 
+# 版を固定せず主版のタグを使うのは、ベースイメージを取り直して作り直せば、そのとき出ている修正 (Node のパッチ版、OS の更新) が入るようにするため
 FROM public.ecr.aws/lambda/nodejs:26 AS base
 
 # ビルドステージ
